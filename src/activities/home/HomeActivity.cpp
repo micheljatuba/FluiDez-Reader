@@ -256,7 +256,7 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasNe
     items.push({tr(STR_OPDS_BROWSER), Opds, HomeMenuAction::OpdsBrowser});
   }
   if (hasNewsFeeds) {
-    items.push({tr(STR_NEWS), Text, HomeMenuAction::News});
+    items.push({tr(STR_NEWS), Newspaper, HomeMenuAction::News});
   }
   if (hasReadingStats) {
     items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
@@ -289,7 +289,7 @@ HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasNewsFeeds, bo
     items.push({tr(STR_OPDS_BROWSER), Opds, HomeMenuAction::OpdsBrowser});
   }
   if (hasNewsFeeds) {
-    items.push({tr(STR_NEWS), Text, HomeMenuAction::News});
+    items.push({tr(STR_NEWS), Newspaper, HomeMenuAction::News});
   }
   if (hasBookmarks || hasClippings) {
     items.push({savedItemsLabel(hasBookmarks, hasClippings), BookmarkIcon, HomeMenuAction::Bookmarks});
