@@ -27,6 +27,7 @@ PAGES = {
     "settings": ("/settings", "Settings - FluiDez Reader",   "settings", ""),
     "fonts":    ("/fonts",    "Fonts - FluiDez Reader",      "fonts",    ""),
     "sleep":    ("/sleep",    "Screens - FluiDez Reader",    "sleep",    ""),
+    "news":     ("/news",     "News - FluiDez Reader",       "news",     ""),
 }
 ROUTE_TO_SLUG = {route: slug for slug, (route, *_rest) in PAGES.items()}
 
@@ -42,7 +43,7 @@ def render_page(slug):
         "styles": read(WEB, "pages", f"{slug}.css"),
         "body": read(WEB, "pages", f"{slug}.html"),
         "script": f"<script>\n{js}\n</script>" if js else "",
-        "cls_home": "", "cls_files": "", "cls_settings": "", "cls_fonts": "", "cls_sleep": "",
+        "cls_home": "", "cls_files": "", "cls_settings": "", "cls_fonts": "", "cls_sleep": "", "cls_news": "",
     }
     values[f"cls_{active}"] = ' class="active"'
     base = read(WEB, "templates", "base.html")
@@ -69,6 +70,12 @@ MOCK_API = {
         {"ssid": "HomeNetwork", "hasPassword": True, "isLastConnected": True},
         {"ssid": "Library Guest", "hasPassword": False, "isLastConnected": False},
     ],
+    "/api/news": {"feeds": [
+        {"name": "g1", "url": "https://g1.globo.com/rss/g1/"},
+        {"name": "Tecnoblog", "url": "https://tecnoblog.net/feed/", "keywords": "android, linux"},
+    ], "keywords": "", "articlesPerFeed": 8, "keepEditions": 7, "summaryChars": 2400,
+        "maxFeeds": 16, "maxArticlesPerFeed": 30, "maxKeepEditions": 60,
+        "minSummaryChars": 600, "maxSummaryChars": 6000},
     "/api/opds": [
         {"name": "Project Gutenberg", "url": "https://m.gutenberg.org/ebooks.opds/",
          "username": "", "hasPassword": False, "filenameFormat": "author_title"},

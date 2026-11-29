@@ -9,14 +9,15 @@
 namespace news {
 namespace {
 
-// Raw (HTML) bytes kept per field. Summaries are cut to a few thousand
-// characters later; these limits only bound memory for unusual feeds.
+// Raw (HTML) bytes kept per field. The longest summary is about 9 KB of text,
+// which 24 KB of article HTML covers; the limits keep one item well inside
+// the heap of boards without PSRAM.
 constexpr size_t MAX_TITLE_BYTES = 400;
 constexpr size_t MAX_LINK_BYTES = 1024;
 constexpr size_t MAX_DATE_BYTES = 64;
 constexpr size_t MAX_AUTHOR_BYTES = 160;
-constexpr size_t MAX_SUMMARY_BYTES = 24 * 1024;
-constexpr size_t MAX_CONTENT_BYTES = 48 * 1024;
+constexpr size_t MAX_SUMMARY_BYTES = 12 * 1024;
+constexpr size_t MAX_CONTENT_BYTES = 24 * 1024;
 
 // Windows-1252 code points for bytes 0x80..0x9F (undefined bytes map to U+FFFD).
 constexpr uint16_t kCp1252High[32] = {

@@ -1,6 +1,7 @@
 #include "NewsText.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <iterator>
@@ -38,8 +39,10 @@ constexpr NamedEntity kEntities[] = {
     {"ucirc", 0x00FB},  {"uuml", 0x00FC},   {"yacute", 0x00FD}, {"yuml", 0x00FF},
 };
 
-// Tags whose text is never article prose.
-constexpr const char* kSkippedTags[] = {"script", "style", "noscript", "iframe", "svg", "head", "select", "button"};
+// Tags whose text is never article prose: code, embeds, photo captions and
+// "related stories" boxes.
+constexpr const char* kSkippedTags[] = {"script", "style",  "noscript",   "iframe", "svg", "head",
+                                        "select", "button", "figcaption", "aside",  "nav"};
 
 // Tags that end the current paragraph.
 constexpr const char* kBlockTags[] = {"p",       "div",        "br",         "li",     "ul",   "ol", "h1", "h2",
@@ -51,6 +54,15 @@ constexpr const char* kBlockTags[] = {"p",       "div",        "br",         "li
 constexpr const char* kBoilerplate[] = {"appeared first on", "apareceu primeiro em", "leia mais",
                                         "continue lendo",    "continue reading",     "read more",
                                         "saiba mais"};
+
+// Short paragraphs starting like this are promos and widget leftovers, not
+// part of the story ("VÍDEOS: ...", "Veja também: ...", embed placeholders).
+constexpr const char* kBoilerplatePrefixes[] = {
+    "videos:", "video:", "veja tambem", "leia tambem", "veja mais", "veja outras", "assista", "publicidade",
+    "initial plugin text", "see also", "related:", "watch:", "advertisement", "agora no g1",
+    // Photo credits left on their own line.
+    "reproducao/", "reproducao:", "divulgacao/", "divulgacao:", "foto:", "fotos:", "foto/",
+    "imagem:", "credito:", "photo:", "image:"};
 
 bool isSpaceByte(const char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'; }
 
@@ -126,17 +138,65 @@ void trim(std::string& s) {
 
 bool isBoilerplate(const std::string& paragraph) {
   if (paragraph.size() > 240) return false;
+  // A leading emoji or pictograph marks a promo line ("📱 Veja outras
+  // notícias ...", "✅ Siga o canal ..."): U+1F000 and up, or U+2190..U+2BFF.
+  const auto lead = static_cast<unsigned char>(paragraph[0]);
+  if (lead == 0xF0) return true;
+  if (lead == 0xE2 && paragraph.size() > 1) {
+    const auto second = static_cast<unsigned char>(paragraph[1]);
+    if (second >= 0x86 && second <= 0xAF) return true;
+  }
   const std::string folded = foldForMatch(paragraph);
   for (const char* phrase : kBoilerplate) {
     if (folded.find(phrase) != std::string::npos) return true;
   }
+  for (const char* prefix : kBoilerplatePrefixes) {
+    if (folded.compare(0, strlen(prefix), prefix) == 0) return true;
+  }
   return false;
+}
+
+// Drops a trailing timestamp in parentheses, e.g. "... (29/11/2026 - 11h33)".
+void stripTrailingTimestamp(std::string& paragraph) {
+  if (paragraph.empty() || paragraph.back() != ')') return;
+  const size_t open = paragraph.rfind('(');
+  if (open == std::string::npos || paragraph.size() - open > 26) return;
+  bool digits = false;
+  for (size_t i = open + 1; i + 1 < paragraph.size(); ++i) {
+    const char c = paragraph[i];
+    if (c >= '0' && c <= '9') {
+      digits = true;
+    } else if (c != '/' && c != ' ' && c != '-' && c != ':' && c != 'h' && c != '.') {
+      return;
+    }
+  }
+  if (!digits) return;
+  paragraph.resize(open);
+  trim(paragraph);
 }
 
 void finishParagraph(std::string& paragraph, std::vector<std::string>& out) {
   trim(paragraph);
+  stripTrailingTimestamp(paragraph);
   if (!paragraph.empty() && !isBoilerplate(paragraph)) out.push_back(std::move(paragraph));
   paragraph.clear();
+}
+
+// True for text without paragraph markup, where line breaks are the only
+// paragraph boundaries (some feeds send plain text in <description>, at most
+// after an <img> and a <br>).
+bool isPlainText(std::string_view html) {
+  for (size_t pos = html.find('<'); pos != std::string_view::npos; pos = html.find('<', pos + 1)) {
+    const size_t start = pos + 1;
+    if (start >= html.size()) break;
+    const char c = static_cast<char>(html[start] | 0x20);
+    const char d = start + 1 < html.size() ? static_cast<char>(html[start + 1] | 0x20) : ' ';
+    if ((c == 'p' && !isalpha(static_cast<unsigned char>(d))) || (c == 'd' && d == 'i') || (c == 'l' && d == 'i') ||
+        (c == 'h' && d >= '1' && d <= '6')) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // Reads a tag name starting after '<' (and after '/' for closing tags).
@@ -305,6 +365,9 @@ std::vector<std::string> htmlToParagraphs(std::string_view html) {
   std::string paragraph;
   std::string skipping;  // Name of the tag whose content is being skipped.
   std::string decoded;
+  const bool plain = isPlainText(html);
+  // Where the open <a> started in the paragraph: "Leia mais" links are cut.
+  size_t anchorStart = std::string::npos;
   size_t pos = 0;
   while (pos < html.size()) {
     const char c = html[pos];
@@ -317,7 +380,8 @@ std::vector<std::string> htmlToParagraphs(std::string_view html) {
       const bool closing = pos + 1 < html.size() && html[pos + 1] == '/';
       const std::string name = tagName(html, pos + (closing ? 2 : 1));
       const size_t end = tagEnd(html, pos + 1);
-      if (name.empty() || end == std::string_view::npos) {
+      if (!name.empty() && end == std::string_view::npos) break;  // Cut off mid-tag (field limit).
+      if (name.empty()) {
         // A lone '<' in text: keep it.
         if (skipping.empty()) paragraph.push_back('<');
         ++pos;
@@ -333,7 +397,24 @@ std::vector<std::string> htmlToParagraphs(std::string_view html) {
         skipping = name;
         continue;
       }
-      if (listContains(kBlockTags, std::size(kBlockTags), name)) finishParagraph(paragraph, out);
+      if (name == "a") {
+        if (!closing) {
+          anchorStart = paragraph.size();
+        } else if (anchorStart != std::string::npos && anchorStart <= paragraph.size()) {
+          std::string label = paragraph.substr(anchorStart);
+          trim(label);
+          if (!label.empty() && label.size() <= 40 && isBoilerplate(label)) {
+            paragraph.resize(anchorStart);
+            trim(paragraph);
+          }
+          anchorStart = std::string::npos;
+        }
+        continue;
+      }
+      if (listContains(kBlockTags, std::size(kBlockTags), name)) {
+        finishParagraph(paragraph, out);
+        anchorStart = std::string::npos;
+      }
       continue;
     }
     if (!skipping.empty()) {
@@ -347,8 +428,13 @@ std::vector<std::string> htmlToParagraphs(std::string_view html) {
         continue;
       }
     }
+    if (plain && c == '\n') {
+      finishParagraph(paragraph, out);
+      ++pos;
+      continue;
+    }
     // Copy a run of plain text at once.
-    const size_t next = html.find_first_of("<&", pos + 1);
+    const size_t next = html.find_first_of(plain ? "<&\n" : "<&", pos + 1);
     const size_t stop = next == std::string_view::npos ? html.size() : next;
     appendText(paragraph, html.substr(pos, stop - pos));
     pos = stop;
@@ -356,6 +442,28 @@ std::vector<std::string> htmlToParagraphs(std::string_view html) {
   finishParagraph(paragraph, out);
   return out;
 }
+
+namespace {
+
+// True when a paragraph cannot close a summary: it ends with ':' or it is a
+// short line without closing punctuation (a subheading or a list label).
+bool endsUnfinished(const std::string& paragraph) {
+  if (paragraph.empty()) return true;
+  const char last = paragraph.back();
+  if (last == ':') return true;
+  if (paragraph.size() >= 100) return false;
+  if (last == '.' || last == '!' || last == '?' || last == ';' || last == '"' || last == '\'' || last == ')') {
+    return false;
+  }
+  // UTF-8 closers: … ” » ’
+  const auto endsWith = [&](const char* tail) {
+    const size_t n = strlen(tail);
+    return paragraph.size() >= n && paragraph.compare(paragraph.size() - n, n, tail) == 0;
+  };
+  return !(endsWith("\xE2\x80\xA6") || endsWith("\xE2\x80\x9D") || endsWith("\xC2\xBB") || endsWith("\xE2\x80\x99"));
+}
+
+}  // namespace
 
 std::vector<std::string> summarize(const std::vector<std::string>& paragraphs, const size_t targetChars,
                                    const size_t maxChars) {
@@ -377,6 +485,8 @@ std::vector<std::string> summarize(const std::vector<std::string>& paragraphs, c
     }
     break;
   }
+  // Never end on a subheading, a list label or a line introducing a list.
+  while (out.size() > 1 && endsUnfinished(out.back())) out.pop_back();
   return out;
 }
 
@@ -464,11 +574,20 @@ std::string formatFeedDate(std::string_view raw) {
 }
 
 std::string urlHost(std::string_view url) {
+  // Tracking redirects carry the real address after '*' or '=':
+  // https://redir.folha.com.br/redir/online/.../*https://www1.folha.uol.com.br/...
+  const size_t inner = url.find("http", 8);
+  if (inner != std::string_view::npos && (url[inner - 1] == '*' || url[inner - 1] == '=')) url = url.substr(inner);
   size_t start = url.find("://");
   start = start == std::string_view::npos ? 0 : start + 3;
   const size_t end = url.find_first_of("/:?#", start);
   std::string host(url.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start));
-  if (host.compare(0, 4, "www.") == 0) host.erase(0, 4);
+  // "www.", "www1." ...
+  if (host.compare(0, 3, "www") == 0) {
+    size_t dot = 3;
+    while (dot < host.size() && host[dot] >= '0' && host[dot] <= '9') ++dot;
+    if (dot < host.size() && host[dot] == '.') host.erase(0, dot + 1);
+  }
   return host;
 }
 

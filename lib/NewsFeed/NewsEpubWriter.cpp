@@ -233,7 +233,19 @@ std::string NewsEpubBuilder::frontPageXhtml() const {
     out += count;
     out += "</li>\n";
   }
-  out += "</ul>\n</body>\n</html>\n";
+  out += "</ul>\n";
+  if (!unavailable_.empty()) {
+    out += "<h2>";
+    out += escapeXml(info_.unavailableLabel);
+    out += "</h2>\n<ul>\n";
+    for (const auto& name : unavailable_) {
+      out += "<li>";
+      out += escapeXml(name);
+      out += "</li>\n";
+    }
+    out += "</ul>\n";
+  }
+  out += "</body>\n</html>\n";
   return out;
 }
 

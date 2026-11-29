@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "NewsArticleBuilder.h"
 #include "NewsEpubWriter.h"
 #include "NewsFeedParser.h"
 #include "NewsText.h"
@@ -81,6 +82,67 @@ TEST(NewsText, FormatsFeedDates) {
   EXPECT_EQ(news::formatFeedDate("2026-11-29"), "29/11/2026");
   EXPECT_EQ(news::formatFeedDate("not a date"), "");
   EXPECT_EQ(news::urlHost("https://www.example.com.br/noticia?id=1"), "example.com.br");
+  EXPECT_EQ(news::urlHost("https://redir.example.com/redir/rss/*https://www1.jornal.com.br/a.shtml"), "jornal.com.br");
+}
+
+TEST(NewsText, PlainTextLinesBecomeParagraphsWithoutPromos) {
+  // Plain-text descriptions after an image, as some portals publish them.
+  const auto paragraphs = news::htmlToParagraphs(
+      "<img src=\"x.jpg\" /><br /> Primeira linha da matéria.\nReprodução/Instagram Fulano\n"
+      "Segunda linha.\n\xF0\x9F\x93\xB1 Veja outras notícias da região.\nVÍDEOS: últimas notícias\n");
+  ASSERT_EQ(paragraphs.size(), 2u);
+  EXPECT_EQ(paragraphs[0], "Primeira linha da matéria.");
+  EXPECT_EQ(paragraphs[1], "Segunda linha.");
+}
+
+TEST(NewsText, DropsReadMoreLinksCaptionsAndTimestamps) {
+  const auto paragraphs = news::htmlToParagraphs(
+      "<figure><img src=\"a.jpg\"/><figcaption>Legenda da foto</figcaption></figure>"
+      "<p>Texto da notícia. <a href=\"https://x\">Leia mais</a> (11/29/2026 - 11h33)</p>"
+      "<aside><h2>Leia Mais</h2><ul><li><a href=\"https://z\">Outra matéria</a></li></ul></aside>"
+      "<p>\xE2\x9C\x85 Siga o canal no WhatsApp</p>"
+      "<p>Mais texto com <a href=\"https://y\">um link</a> no meio.</p>");
+  ASSERT_EQ(paragraphs.size(), 2u);
+  EXPECT_EQ(paragraphs[0], "Texto da notícia.");
+  EXPECT_EQ(paragraphs[1], "Mais texto com um link no meio.");
+}
+
+TEST(NewsText, IgnoresATagCutOffAtTheEnd) {
+  const auto paragraphs = news::htmlToParagraphs("<p>Texto completo.</p><p>Outro <a href=\"https://exem");
+  ASSERT_EQ(paragraphs.size(), 2u);
+  EXPECT_EQ(paragraphs[1], "Outro");
+  EXPECT_EQ(news::htmlToParagraphs("1 < 2 e 3 > 2").front(), "1 < 2 e 3 > 2");
+}
+
+TEST(NewsText, SummaryNeverEndsOnAHeading) {
+  const std::vector<std::string> paragraphs = {std::string(800, 'a') + ".", "Próximas etapas",
+                                               "Lista com itens:", std::string(3000, 'b') + "."};
+  const auto summary = news::summarize(paragraphs, 1000, 1500);
+  ASSERT_EQ(summary.size(), 1u);
+  EXPECT_EQ(summary[0].back(), '.');
+}
+
+TEST(NewsArticleBuilder, BuildsArticleFromRicherTextAndFiltersByTopic) {
+  news::NewsItem item;
+  item.title = "Chuva forte em S&#227;o Paulo";
+  item.date = "Sun, 29 Nov 2026 09:15:00 -0300";
+  item.author = "Redação";
+  item.summary = "Resumo curto.";
+  item.content = "<p>Chuva forte em São Paulo</p><p>A cidade teve chuva forte nesta manhã.</p>";
+  news::ArticleOptions options;
+  options.foldedKeywords = news::parseKeywords("sao paulo");
+  news::NewsArticle article;
+  ASSERT_TRUE(news::buildArticle(item, options, article));
+  EXPECT_EQ(article.title, "Chuva forte em São Paulo");
+  EXPECT_EQ(article.meta, "29/11/2026 09:15 \xC2\xB7 Redação");
+  ASSERT_EQ(article.paragraphs.size(), 1u);  // The repeated headline is dropped.
+  EXPECT_EQ(article.paragraphs[0], "A cidade teve chuva forte nesta manhã.");
+  EXPECT_TRUE(item.content.empty());
+
+  news::NewsItem other;
+  other.title = "Futebol";
+  other.summary = "<p>Resultado do jogo.</p>";
+  EXPECT_FALSE(news::buildArticle(other, options, article));
 }
 
 TEST(NewsFeedParser, ReadsRssItemsWithEncodedContent) {

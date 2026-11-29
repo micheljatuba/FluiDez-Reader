@@ -35,6 +35,7 @@
 #include "network/NearbyBookTransferActivity.h"
 #include "network/NearbyStatsSyncActivity.h"
 #include "network/UsbDriveActivity.h"
+#include "news/NewsUpdateActivity.h"
 #include "reader/BookReadingStats.h"
 #include "reader/BookStatsActivity.h"
 #include "reader/BookStatsTracking.h"
@@ -1029,6 +1030,26 @@ bool ActivityManager::goToOpdsServer(const uint32_t serverIndex, const bool netw
     return false;
   }
   replaceActivity(std::move(browser));
+  return true;
+}
+
+bool ActivityManager::goToNews(const bool networkBootReady) {
+#ifndef SIMULATOR
+  if (!networkBootReady) {
+    silentRestartToNetwork(NetworkBootTarget::NEWS);
+    return true;
+  }
+#else
+  (void)networkBootReady;
+#endif
+
+  auto news = makeUniqueNoThrow<NewsUpdateActivity>(renderer, mappedInput);
+  if (!news) {
+    LOG_ERR("ACT", "OOM: news update after minimal boot (free=%u maxAlloc=%u)", ESP.getFreeHeap(),
+            ESP.getMaxAllocHeap());
+    return false;
+  }
+  replaceActivity(std::move(news));
   return true;
 }
 

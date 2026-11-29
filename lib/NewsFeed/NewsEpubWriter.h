@@ -4,6 +4,7 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace news {
@@ -64,12 +65,13 @@ struct NewsSection {
 class NewsEpubBuilder {
  public:
   struct Info {
-    std::string title;          // "Notícias de 29/11/2026"
-    std::string identifier;     // Unique per edition.
-    std::string language;       // BCP 47, e.g. "pt-BR".
-    std::string dateLabel;      // Shown on the front page; may be empty.
-    std::string modified;       // ISO 8601 UTC for dcterms:modified, e.g. "2026-11-29T10:15:00Z".
-    std::string contentsLabel;  // Front page heading over the source list.
+    std::string title;             // "Notícias de 29/11/2026"
+    std::string identifier;        // Unique per edition.
+    std::string language;          // BCP 47, e.g. "pt-BR".
+    std::string dateLabel;         // Shown on the front page; may be empty.
+    std::string modified;          // ISO 8601 UTC for dcterms:modified, e.g. "2026-11-29T10:15:00Z".
+    std::string contentsLabel;     // Front page heading over the source list.
+    std::string unavailableLabel;  // Front page heading over sources that failed.
   };
 
   NewsEpubBuilder(StoredZipWriter& zip, Info info);
@@ -78,6 +80,8 @@ class NewsEpubBuilder {
   bool begin();
   // Writes one feed chapter. Sections without articles are skipped.
   bool addSection(const NewsSection& section);
+  // Lists a source that could not be updated on the front page.
+  void addUnavailable(std::string name) { unavailable_.push_back(std::move(name)); }
   // Writes the front page, the package document and the tables of contents.
   bool finish();
 
@@ -101,6 +105,7 @@ class NewsEpubBuilder {
   StoredZipWriter& zip_;
   Info info_;
   std::vector<SectionToc> toc_;
+  std::vector<std::string> unavailable_;
   size_t articleCount_ = 0;
 };
 

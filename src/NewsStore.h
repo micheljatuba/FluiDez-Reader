@@ -1,0 +1,79 @@
+#pragma once
+#include <ArduinoJson.h>
+#include <PersistableStore.h>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+struct NewsFeedConfig {
+  std::string name;
+  std::string url;
+  // Comma-separated topics for this feed; empty uses the global keywords.
+  std::string keywords;
+};
+
+/**
+ * News feeds and edition preferences, edited from the web portal's News page
+ * and read by NewsUpdateActivity. Stored at /.crosspoint/news.json.
+ */
+class NewsStore : public PersistableStore<NewsStore> {
+ public:
+  static constexpr size_t MAX_FEEDS = 16;
+  static constexpr uint8_t DEFAULT_ARTICLES_PER_FEED = 8;
+  static constexpr uint8_t MAX_ARTICLES_PER_FEED = 30;
+  static constexpr uint8_t DEFAULT_KEEP_EDITIONS = 7;
+  static constexpr uint8_t MAX_KEEP_EDITIONS = 60;
+  // Target and hard limit for each article summary, in bytes of UTF-8 text.
+  static constexpr uint16_t DEFAULT_SUMMARY_CHARS = 2400;
+  static constexpr uint16_t MIN_SUMMARY_CHARS = 600;
+  static constexpr uint16_t MAX_SUMMARY_CHARS = 6000;
+
+  static const char* getFilePath() { return "/.crosspoint/news.json"; }
+  void toJson(JsonDocument& doc) const;
+  bool fromJson(JsonVariantConst doc);
+  bool loadFromFile();
+  void release();
+
+  const std::vector<NewsFeedConfig>& getFeeds() const {
+    ensureLoaded();
+    return feeds;
+  }
+  bool hasFeeds() const {
+    ensureLoaded();
+    return !feeds.empty();
+  }
+  const std::string& getKeywords() const {
+    ensureLoaded();
+    return keywords;
+  }
+  uint8_t getArticlesPerFeed() const {
+    ensureLoaded();
+    return articlesPerFeed;
+  }
+  uint8_t getKeepEditions() const {
+    ensureLoaded();
+    return keepEditions;
+  }
+  uint16_t getSummaryChars() const {
+    ensureLoaded();
+    return summaryChars;
+  }
+
+  // Replaces the whole configuration (from the web portal) and saves it.
+  // Out-of-range numbers are clamped to the limits above.
+  bool replace(std::vector<NewsFeedConfig> newFeeds, std::string newKeywords, int newArticlesPerFeed,
+               int newKeepEditions, int newSummaryChars);
+
+ private:
+  NewsStore() = default;
+  friend class PersistableStore<NewsStore>;
+
+  std::vector<NewsFeedConfig> feeds;
+  std::string keywords;
+  uint8_t articlesPerFeed = DEFAULT_ARTICLES_PER_FEED;
+  uint8_t keepEditions = DEFAULT_KEEP_EDITIONS;
+  uint16_t summaryChars = DEFAULT_SUMMARY_CHARS;
+};
+
+#define NEWS_STORE NewsStore::getInstance()

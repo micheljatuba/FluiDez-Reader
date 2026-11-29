@@ -1,0 +1,84 @@
+#include "NewsStore.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace {
+
+uint8_t clampArticles(const int value) {
+  return static_cast<uint8_t>(std::clamp(value, 1, static_cast<int>(NewsStore::MAX_ARTICLES_PER_FEED)));
+}
+
+uint8_t clampEditions(const int value) {
+  return static_cast<uint8_t>(std::clamp(value, 1, static_cast<int>(NewsStore::MAX_KEEP_EDITIONS)));
+}
+
+uint16_t clampSummary(const int value) {
+  return static_cast<uint16_t>(std::clamp(value, static_cast<int>(NewsStore::MIN_SUMMARY_CHARS),
+                                          static_cast<int>(NewsStore::MAX_SUMMARY_CHARS)));
+}
+
+}  // namespace
+
+void NewsStore::toJson(JsonDocument& doc) const {
+  JsonArray arr = doc["feeds"].to<JsonArray>();
+  for (const auto& feed : feeds) {
+    JsonObject obj = arr.add<JsonObject>();
+    obj["name"] = feed.name;
+    obj["url"] = feed.url;
+    if (!feed.keywords.empty()) obj["keywords"] = feed.keywords;
+  }
+  doc["keywords"] = keywords;
+  doc["articlesPerFeed"] = articlesPerFeed;
+  doc["keepEditions"] = keepEditions;
+  doc["summaryChars"] = summaryChars;
+}
+
+bool NewsStore::fromJson(JsonVariantConst doc) {
+  feeds.clear();
+  JsonArrayConst arr = doc["feeds"].as<JsonArrayConst>();
+  feeds.reserve(std::min(arr.size(), MAX_FEEDS));
+  for (JsonObjectConst obj : arr) {
+    if (feeds.size() >= MAX_FEEDS) break;
+    NewsFeedConfig feed;
+    feed.name = obj["name"] | "";
+    feed.url = obj["url"] | "";
+    feed.keywords = obj["keywords"] | "";
+    if (!feed.url.empty()) feeds.push_back(std::move(feed));
+  }
+  keywords = doc["keywords"] | "";
+  articlesPerFeed = clampArticles(doc["articlesPerFeed"] | static_cast<int>(DEFAULT_ARTICLES_PER_FEED));
+  keepEditions = clampEditions(doc["keepEditions"] | static_cast<int>(DEFAULT_KEEP_EDITIONS));
+  summaryChars = clampSummary(doc["summaryChars"] | static_cast<int>(DEFAULT_SUMMARY_CHARS));
+  return true;
+}
+
+bool NewsStore::loadFromFile() {
+  feeds.clear();
+  keywords.clear();
+  articlesPerFeed = DEFAULT_ARTICLES_PER_FEED;
+  keepEditions = DEFAULT_KEEP_EDITIONS;
+  summaryChars = DEFAULT_SUMMARY_CHARS;
+  return PersistableStore<NewsStore>::loadFromFile();
+}
+
+void NewsStore::release() {
+  std::vector<NewsFeedConfig>().swap(feeds);
+  std::string().swap(keywords);
+  loadAttempted_ = false;
+}
+
+bool NewsStore::replace(std::vector<NewsFeedConfig> newFeeds, std::string newKeywords, const int newArticlesPerFeed,
+                        const int newKeepEditions, const int newSummaryChars) {
+  ensureLoaded();
+  if (newFeeds.size() > MAX_FEEDS) newFeeds.resize(MAX_FEEDS);
+  newFeeds.erase(
+      std::remove_if(newFeeds.begin(), newFeeds.end(), [](const NewsFeedConfig& f) { return f.url.empty(); }),
+      newFeeds.end());
+  feeds = std::move(newFeeds);
+  keywords = std::move(newKeywords);
+  articlesPerFeed = clampArticles(newArticlesPerFeed);
+  keepEditions = clampEditions(newKeepEditions);
+  summaryChars = clampSummary(newSummaryChars);
+  return saveToFile();
+}

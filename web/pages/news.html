@@ -1,0 +1,50 @@
+    <div class="card">
+      <h2 data-i18n="title">News</h2>
+      <p class="muted" data-i18n="intro">Pick the sites you follow. When you open News on the device, it downloads them and builds one book with today's stories: text only, with a good summary of each one. Old editions are deleted automatically.</p>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sourcesTitle">Sources</h2>
+      <div id="feedList" class="feed-list"></div>
+      <p id="emptyFeeds" class="muted" data-i18n="noFeeds" hidden>No sources yet. Add one below or pick a suggestion.</p>
+
+      <form id="addForm" class="add-form">
+        <label class="field"><span class="label" data-i18n="feedName">Name</span>
+          <input type="text" id="newName" maxlength="60" data-i18n-placeholder="feedNamePlaceholder" placeholder="Optional" /></label>
+        <label class="field wide"><span class="label" data-i18n="feedUrl">Feed address (RSS or Atom)</span>
+          <input type="url" id="newUrl" required placeholder="https://site.com/feed/" /></label>
+        <button type="submit" class="btn btn-primary" id="addBtn" data-i18n="add">Add</button>
+      </form>
+
+      <details class="suggestions">
+        <summary data-i18n="suggestionsTitle">Suggestions</summary>
+        <div id="suggestionList" class="suggestion-list"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="topicsTitle">Topics</h2>
+      <p class="muted" data-i18n="topicsHelp">Separate topics with commas. Only stories that mention at least one of them are kept. Leave empty to keep everything. Accents and capital letters do not matter.</p>
+      <textarea id="keywords" rows="2" maxlength="400" data-i18n-placeholder="topicsPlaceholder" placeholder="economy, technology, football"></textarea>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="editionTitle">Edition</h2>
+      <label class="control"><span class="label" data-i18n="perFeed">Stories per source</span>
+        <input type="number" id="articlesPerFeed" min="1" max="30" /></label>
+      <label class="control"><span class="label" data-i18n="summaryLength">Summary length</span>
+        <select id="summaryChars">
+          <option value="1200" data-i18n="summaryShort">Short (about 1 paragraph)</option>
+          <option value="2400" data-i18n="summaryMedium">Medium (about 3 to 4 paragraphs)</option>
+          <option value="4000" data-i18n="summaryLong">Long (about 6 paragraphs)</option>
+          <option value="6000" data-i18n="summaryFull">Very long (almost the whole text the site publishes)</option>
+        </select></label>
+      <label class="control"><span class="label" data-i18n="keep">Editions to keep</span>
+        <input type="number" id="keepEditions" min="1" max="60" /></label>
+      <p class="muted" data-i18n="summaryNote">Summaries use the text the site publishes in its feed. Some sites only publish a short preview, so their stories stay short.</p>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="saveBtn" data-i18n="save">Save</button>
+      <span id="status" class="status"></span>
+    </div>

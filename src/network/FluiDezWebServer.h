@@ -144,6 +144,10 @@ class FluiDezWebServer {
   // Sleep image (FluiDez): the page converts in the browser, uploads to /sleep
   // through /upload, then pins the result here.
   void handleSleepPage() const;
+  // News (FluiDez): feeds and edition preferences for NewsUpdateActivity.
+  void handleNewsPage() const;
+  void handleGetNews() const;
+  void handlePostNews();
   void handleGetSleepImage() const;
   void handlePostSleepImage();
 

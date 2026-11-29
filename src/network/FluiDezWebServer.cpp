@@ -25,6 +25,7 @@
 #include "FluiDezSettings.h"
 #include "FluiDezState.h"
 #include "FontInstaller.h"
+#include "NewsStore.h"
 #include "OpdsServerStore.h"
 #include "QuickActions.h"
 #include "SdCardFontSystem.h"
@@ -39,6 +40,7 @@
 #include "html/HomePageHtml.generated.h"
 #include "html/I18nJs.generated.h"
 #include "html/LogoPng.generated.h"
+#include "html/NewsPageHtml.generated.h"
 #include "html/SettingsPageHtml.generated.h"
 #include "html/SleepPageHtml.generated.h"
 #include "html/StyleCss.generated.h"
@@ -416,6 +418,9 @@ void FluiDezWebServer::begin() {
   server->on("/sleep", HTTP_GET, [this] { handleSleepPage(); });
   server->on("/api/sleep-image", HTTP_GET, [this] { handleGetSleepImage(); });
   server->on("/api/sleep-image", HTTP_POST, [this] { handlePostSleepImage(); });
+  server->on("/news", HTTP_GET, [this] { handleNewsPage(); });
+  server->on("/api/news", HTTP_GET, [this] { handleGetNews(); });
+  server->on("/api/news", HTTP_POST, [this] { handlePostNews(); });
 
   // Font management endpoints
   server->on("/fonts", HTTP_GET, [this] { handleFontsPage(); });
@@ -2322,6 +2327,59 @@ void FluiDezWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* pay
 }
 
 // --- Sleep image handlers ---
+
+void FluiDezWebServer::handleNewsPage() const {
+  sendStaticContent(server.get(), NewsPageHtml, sizeof(NewsPageHtml), NewsPageHtmlETag);
+}
+
+void FluiDezWebServer::handleGetNews() const {
+  JsonDocument doc;
+  NEWS_STORE.toJson(doc);
+  doc["maxFeeds"] = NewsStore::MAX_FEEDS;
+  doc["maxArticlesPerFeed"] = NewsStore::MAX_ARTICLES_PER_FEED;
+  doc["maxKeepEditions"] = NewsStore::MAX_KEEP_EDITIONS;
+  doc["minSummaryChars"] = NewsStore::MIN_SUMMARY_CHARS;
+  doc["maxSummaryChars"] = NewsStore::MAX_SUMMARY_CHARS;
+  String output;
+  serializeJson(doc, output);
+  NEWS_STORE.release();
+  server->send(200, "application/json", output);
+}
+
+void FluiDezWebServer::handlePostNews() {
+  if (!server->hasArg("plain")) {
+    server->send(400, "text/plain", "Missing JSON body");
+    return;
+  }
+
+  JsonDocument doc;
+  const DeserializationError err = deserializeJson(doc, server->arg("plain"));
+  if (err) {
+    server->send(400, "text/plain", String("Invalid JSON: ") + err.c_str());
+    return;
+  }
+
+  std::vector<NewsFeedConfig> feeds;
+  for (JsonObjectConst obj : doc["feeds"].as<JsonArrayConst>()) {
+    if (feeds.size() >= NewsStore::MAX_FEEDS) break;
+    NewsFeedConfig feed;
+    feed.name = obj["name"] | "";
+    feed.url = obj["url"] | "";
+    feed.keywords = obj["keywords"] | "";
+    if (!feed.url.empty()) feeds.push_back(std::move(feed));
+  }
+
+  const bool saved = NEWS_STORE.replace(std::move(feeds), doc["keywords"] | std::string(""),
+                                        doc["articlesPerFeed"] | static_cast<int>(NewsStore::DEFAULT_ARTICLES_PER_FEED),
+                                        doc["keepEditions"] | static_cast<int>(NewsStore::DEFAULT_KEEP_EDITIONS),
+                                        doc["summaryChars"] | static_cast<int>(NewsStore::DEFAULT_SUMMARY_CHARS));
+  NEWS_STORE.release();
+  if (!saved) {
+    server->send(500, "text/plain", "Could not save");
+    return;
+  }
+  server->send(200, "text/plain", "OK");
+}
 
 void FluiDezWebServer::handleSleepPage() const {
   sendStaticContent(server.get(), SleepPageHtml, sizeof(SleepPageHtml), SleepPageHtmlETag);

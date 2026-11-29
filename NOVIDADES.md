@@ -4,6 +4,11 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+- **Notícias:** o FluiDez monta um jornal do dia com os sites que você escolher. Na nova página **Notícias** do portal web, adicione os feeds (RSS ou Atom) ou escolha entre as sugestões, como g1, Folha, BBC News Brasil, Agência Brasil, Nexo, Tecnoblog e Público. Ao tocar em **Notícias** na tela inicial, o leitor se conecta ao Wi-Fi, baixa as matérias e abre um livro com a edição de hoje:
+  - só texto, sem imagens nem propagandas, com um resumo de vários parágrafos de cada matéria (o tamanho é ajustável no portal);
+  - assuntos de interesse filtram as matérias, para todas as fontes ou para cada uma;
+  - as edições ficam na pasta **Notícias**, e as mais antigas são apagadas sozinhas (7 por padrão).
+
 ## [v1.6-fluidez20] - 2026-11-18
 
 - **Tela mais nova por baixo:** o FluiDez passa a usar a versão mais recente do SDK dos leitores. Ela traz a suavização de texto em uma única passada, correções nos controladores de tela e de toque, o cartão SD do X4 Pro na velocidade certa e o USB respondendo sem pausas.

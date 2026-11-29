@@ -23,6 +23,7 @@
     Fonts: "Fontes",
     "Sleep Screen": "Tela de descanso",
     Screens: "Telas",
+    News: "Notícias",
     "FluiDez Reader • Open Source": "FluiDez Reader • Código aberto",
     // Home
     "Device Status": "Estado do aparelho",
