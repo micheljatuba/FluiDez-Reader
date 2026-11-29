@@ -114,11 +114,18 @@ bool StoredZipWriter::finish() {
 namespace {
 
 constexpr char kStyle[] =
-    "body{margin:0 4%;}h1{font-size:1.5em;margin:0.6em 0 0.4em;}"
-    "h2{font-size:1.2em;margin:1.4em 0 0.2em;}p{text-indent:0;margin:0.5em 0;text-align:justify;}"
+    "body{margin:0 4%;}h1{font-size:1.4em;margin:0.6em 0 0.4em;text-align:left;}"
+    "h2{font-size:1.1em;margin:1.2em 0 0.2em;text-align:left;}p{text-indent:0;margin:0.5em 0;text-align:justify;}"
+    "p.headline{font-size:1.1em;margin:1em 0 0.2em;text-align:left;}"
     "p.meta{font-size:0.85em;font-style:italic;margin:0 0 0.6em;text-align:left;}"
     "p.source{font-size:0.8em;text-align:right;margin:0.4em 0 0;}"
     "hr{margin:1.2em 0;}ul{padding-left:1.2em;}li{margin:0.3em 0;}";
+
+// Readers start a new page at each table-of-contents anchor, so the first
+// story links to the chapter itself and shares its page with the source name.
+std::string articleHref(const std::string& file, const size_t index) {
+  return index == 0 ? file : file + "#a" + std::to_string(index + 1);
+}
 
 std::string chapterFile(const size_t index) {
   char name[24];
@@ -172,15 +179,17 @@ std::string NewsEpubBuilder::chapterXhtml(const NewsSection& section, const size
     if (i > 0) out += "<hr/>\n";
     char anchor[16];
     std::snprintf(anchor, sizeof(anchor), "a%u", static_cast<unsigned>(i + 1));
-    out += "<h2 id=\"";
+    // Headlines are bold paragraphs: readers draw headings centered and large
+    // by default, which would fill half a page per story.
+    out += "<p class=\"headline\" id=\"";
     out += anchor;
-    out += "\">";
+    out += "\"><b>";
     out += escapeXml(article.title);
-    out += "</h2>\n";
+    out += "</b></p>\n";
     if (!article.meta.empty()) {
-      out += "<p class=\"meta\">";
+      out += "<p class=\"meta\"><i>";
       out += escapeXml(article.meta);
-      out += "</p>\n";
+      out += "</i></p>\n";
     }
     for (const auto& paragraph : article.paragraphs) {
       out += "<p>";
@@ -281,8 +290,8 @@ std::string NewsEpubBuilder::navDocument() const {
   for (const auto& section : toc_) {
     out += "<li><a href=\"" + section.file + "\">" + escapeXml(section.title) + "</a><ol>\n";
     for (size_t i = 0; i < section.articleTitles.size(); ++i) {
-      out += "<li><a href=\"" + section.file + "#a" + std::to_string(i + 1) + "\">" +
-             escapeXml(section.articleTitles[i]) + "</a></li>\n";
+      out +=
+          "<li><a href=\"" + articleHref(section.file, i) + "\">" + escapeXml(section.articleTitles[i]) + "</a></li>\n";
     }
     out += "</ol></li>\n";
   }
@@ -307,7 +316,7 @@ std::string NewsEpubBuilder::ncxDocument() const {
     for (size_t i = 0; i < section.articleTitles.size(); ++i) {
       out += "<navPoint id=\"s" + std::to_string(s + 1) + "a" + std::to_string(i + 1) + "\" playOrder=\"" +
              std::to_string(order++) + "\"><navLabel><text>" + escapeXml(section.articleTitles[i]) +
-             "</text></navLabel><content src=\"" + section.file + "#a" + std::to_string(i + 1) + "\"/></navPoint>\n";
+             "</text></navLabel><content src=\"" + articleHref(section.file, i) + "\"/></navPoint>\n";
     }
     out += "</navPoint>\n";
   }

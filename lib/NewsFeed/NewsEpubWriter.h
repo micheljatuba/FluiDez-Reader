@@ -82,7 +82,8 @@ class NewsEpubBuilder {
   bool addSection(const NewsSection& section);
   // Lists a source that could not be updated on the front page.
   void addUnavailable(std::string name) { unavailable_.push_back(std::move(name)); }
-  // Writes the front page, the package document and the tables of contents.
+  // Writes the front page, the package document and the tables of contents,
+  // then closes the ZIP.
   bool finish();
 
   size_t articleCount() const { return articleCount_; }

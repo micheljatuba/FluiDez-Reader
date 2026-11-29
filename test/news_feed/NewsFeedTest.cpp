@@ -237,6 +237,9 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
   EXPECT_EQ(static_cast<uint8_t>(out[eocd + 10]), 7);
   EXPECT_NE(out.find("Jornal &amp; Cia"), std::string::npos);
   EXPECT_NE(out.find("T\xC3\xADtulo &lt;1&gt;"), std::string::npos);
-  EXPECT_NE(out.find("chapter01.xhtml#a1"), std::string::npos);
+  // The first story links to the chapter itself (readers break pages at anchors).
+  EXPECT_NE(out.find("<content src=\"chapter01.xhtml\"/>"), std::string::npos);
+  EXPECT_EQ(out.find("chapter01.xhtml#a1"), std::string::npos);
+  EXPECT_NE(out.find("<p class=\"headline\" id=\"a1\"><b>"), std::string::npos);
   EXPECT_EQ(out.find("chapter02.xhtml"), std::string::npos);
 }

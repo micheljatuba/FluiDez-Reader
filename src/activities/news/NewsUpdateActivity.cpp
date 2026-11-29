@@ -63,7 +63,11 @@ class BufferedFileSink {
   bool flush() {
     if (!ok_) return false;
     if (!buffer_.empty()) {
-      ok_ = file_.write(buffer_.data(), buffer_.size()) == buffer_.size();
+      const size_t written = file_.write(buffer_.data(), buffer_.size());
+      ok_ = written == buffer_.size();
+      if (!ok_)
+        LOG_ERR("NEWS", "SD write failed: %u of %u bytes", static_cast<unsigned>(written),
+                static_cast<unsigned>(buffer_.size()));
       buffer_.clear();
     }
     return ok_;
@@ -211,6 +215,7 @@ void NewsUpdateActivity::runUpdate() {
   }
 
   if (!Storage.ensureDirectoryExists(NEWS_DIR)) {
+    LOG_ERR("NEWS", "Cannot create %s", NEWS_DIR);
     state = State::Failed;
     requestUpdate();
     return;
@@ -218,6 +223,7 @@ void NewsUpdateActivity::runUpdate() {
 
   HalFile file;
   if (!Storage.openFileForWrite("NEWS", TEMP_EDITION, file)) {
+    LOG_ERR("NEWS", "Cannot open %s", TEMP_EDITION);
     state = State::Failed;
     requestUpdate();
     return;
@@ -247,7 +253,11 @@ void NewsUpdateActivity::runUpdate() {
   info.title = editionTitle;
   info.identifier = std::string("fluidez-news-") + stamp;
   info.language = editionLanguage();
-  info.dateLabel = dateLabel;
+  char clock[8];
+  snprintf(clock, sizeof(clock), "%02u:%02u", now.hour, now.minute);
+  char updatedAt[64];
+  snprintf(updatedAt, sizeof(updatedAt), tr(STR_NEWS_UPDATED_AT), clock);
+  info.dateLabel = updatedAt;
   info.modified = modified;
   info.contentsLabel = tr(STR_NEWS_IN_THIS_EDITION);
   info.unavailableLabel = tr(STR_NEWS_NOT_UPDATED);
@@ -299,8 +309,12 @@ void NewsUpdateActivity::runUpdate() {
         url, [&parser](const uint8_t* data, const size_t length) { return parser.write(data, length); }, nullptr, "",
         "", std::move(options), &diagnostics);
 
-    const bool downloaded =
-        result == HttpDownloader::OK || (result == HttpDownloader::ABORTED && (parser.stopped() || parser.failed()));
+    // Returning false from the data callback (enough stories, or a parse
+    // error) ends the transfer early, which the downloader reports as a
+    // write failure.
+    const bool endedByParser = (result == HttpDownloader::FILE_ERROR || result == HttpDownloader::ABORTED) &&
+                               (parser.stopped() || parser.failed());
+    const bool downloaded = result == HttpDownloader::OK || endedByParser;
     if (downloaded && !parser.stopped() && !parser.failed()) parser.finish();
     const bool parsed = downloaded && parser.recognized() && (!parser.failed() || !section.articles.empty());
     if (!parsed) {
@@ -321,10 +335,12 @@ void NewsUpdateActivity::runUpdate() {
   requestUpdateAndWait();
 
   const size_t articles = builder.articleCount();
-  if (writeOk && articles > 0) writeOk = builder.finish() && zip.finish() && sink.flush();
+  // finish() also closes the ZIP.
+  if (writeOk && articles > 0) writeOk = builder.finish() && sink.flush();
   file.close();
 
   if (!writeOk || articles == 0) {
+    if (!writeOk) LOG_ERR("NEWS", "Writing the edition failed");
     Storage.remove(TEMP_EDITION);
     building = false;
     state = writeOk ? State::NoArticles : State::Failed;
@@ -341,6 +357,7 @@ void NewsUpdateActivity::runUpdate() {
     Storage.remove(path.c_str());
   }
   if (!Storage.rename(TEMP_EDITION, path.c_str())) {
+    LOG_ERR("NEWS", "Cannot rename the edition to %s", path.c_str());
     Storage.remove(TEMP_EDITION);
     building = false;
     state = State::Failed;
