@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <functional>
 #include <string>
@@ -40,6 +41,7 @@
 #include "RecentBooksStore.h"
 #include "SavedItemsHomeActivity.h"
 #include "activities/util/ConfirmationActivity.h"
+#include "activities/util/OptionSelectionActivity.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "components/icons/listIcons.h"
@@ -2552,7 +2554,43 @@ void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
 void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
 
-void HomeActivity::onNewsOpen() { activityManager.goToNews(); }
+void HomeActivity::onNewsOpen() {
+  // Updating needs Wi-Fi and a restart; when an edition is already on the
+  // card, let the reader open it instead of always downloading again.
+  std::string latest = NewsStore::latestEditionPath();
+  if (latest.empty()) {
+    activityManager.goToNews();
+    return;
+  }
+
+  // Edition names start with the date: ".../Notícias 2026-11-30.epub".
+  const size_t nameStart = latest.rfind('/') + 1;
+  const size_t dateStart = latest.find(' ', nameStart);
+  char date[16] = "";
+  unsigned year = 0, month = 0, day = 0;
+  if (dateStart != std::string::npos &&
+      sscanf(latest.c_str() + dateStart + 1, "%4u-%2u-%2u", &year, &month, &day) == 3) {
+    snprintf(date, sizeof(date), "%02u/%02u/%04u", day, month, year);
+  }
+  char openLabel[96];
+  snprintf(openLabel, sizeof(openLabel), tr(STR_NEWS_OPEN_EDITION), date);
+  std::vector<std::string> options{openLabel, tr(STR_NEWS_UPDATE_NOW)};
+
+  startActivityForResult(std::make_unique<OptionSelectionActivity>(renderer, mappedInput, "NewsOpen", StrId::STR_NEWS,
+                                                                   std::move(options), 0, false, true, false),
+                         [this, latest = std::move(latest)](const ActivityResult& result) {
+                           if (result.isCancelled) {
+                             requestUpdate();
+                             return;
+                           }
+                           const auto* selection = std::get_if<OptionSelectionResult>(&result.data);
+                           if (selection != nullptr && selection->index == 0) {
+                             onSelectBook(latest);
+                           } else {
+                             activityManager.goToNews();
+                           }
+                         });
+}
 
 void HomeActivity::onReadingStatsOpen() {
   if (!SETTINGS.shouldTrackReadingStats()) return;

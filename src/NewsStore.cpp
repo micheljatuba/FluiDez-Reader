@@ -1,9 +1,17 @@
 #include "NewsStore.h"
 
+#include <HalStorage.h>
+
 #include <algorithm>
+#include <cstring>
 #include <utility>
 
 namespace {
+
+constexpr char EDITION_PREFIX[] =
+    "Not\xC3\xAD"
+    "cias ";
+constexpr char EDITION_SUFFIX[] = ".epub";
 
 uint8_t clampArticles(const int value) {
   return static_cast<uint8_t>(std::clamp(value, 1, static_cast<int>(NewsStore::MAX_ARTICLES_PER_FEED)));
@@ -87,4 +95,31 @@ bool NewsStore::replace(std::vector<NewsFeedConfig> newFeeds, std::string newKey
   summaryChars = clampSummary(newSummaryChars);
   onlyNew = newOnlyNew;
   return saveToFile();
+}
+
+bool NewsStore::isEditionName(const char* name) {
+  const size_t length = strlen(name);
+  const size_t prefix = sizeof(EDITION_PREFIX) - 1;
+  const size_t suffix = sizeof(EDITION_SUFFIX) - 1;
+  return length > prefix + suffix && strncmp(name, EDITION_PREFIX, prefix) == 0 &&
+         strcmp(name + length - suffix, EDITION_SUFFIX) == 0;
+}
+
+std::vector<std::string> NewsStore::editionPaths() {
+  std::vector<std::string> editions;
+  HalFile dir = Storage.open(EDITIONS_DIR);
+  if (!dir || !dir.isDirectory()) return editions;
+  char name[128];
+  for (auto file = dir.openNextFile(); file; file = dir.openNextFile()) {
+    if (file.isDirectory()) continue;
+    file.getName(name, sizeof(name));
+    if (isEditionName(name)) editions.emplace_back(std::string(EDITIONS_DIR) + "/" + name);
+  }
+  std::sort(editions.begin(), editions.end());
+  return editions;
+}
+
+std::string NewsStore::latestEditionPath() {
+  auto editions = editionPaths();
+  return editions.empty() ? std::string() : std::move(editions.back());
 }

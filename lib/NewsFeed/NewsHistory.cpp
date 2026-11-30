@@ -5,8 +5,10 @@
 namespace news {
 namespace {
 
-constexpr char kMagic[4] = {'N', 'W', 'H', '1'};
-constexpr size_t kHeaderBytes = sizeof(kMagic) + 2;
+constexpr char kMagicV1[4] = {'N', 'W', 'H', '1'};
+constexpr char kMagicV2[4] = {'N', 'W', 'H', '2'};
+constexpr size_t kHeaderV1 = 4 + 2;
+constexpr size_t kHeaderV2 = 4 + 4 + 2 + 2;
 
 uint32_t readU32(const std::string& bytes, const size_t at) {
   return static_cast<uint32_t>(static_cast<uint8_t>(bytes[at])) |
@@ -15,37 +17,83 @@ uint32_t readU32(const std::string& bytes, const size_t at) {
          static_cast<uint32_t>(static_cast<uint8_t>(bytes[at + 3])) << 24;
 }
 
+size_t readU16(const std::string& bytes, const size_t at) {
+  return static_cast<uint8_t>(bytes[at]) | static_cast<size_t>(static_cast<uint8_t>(bytes[at + 1])) << 8;
+}
+
+void appendU16(std::string& out, const size_t value) {
+  out += static_cast<char>(value & 0xFF);
+  out += static_cast<char>((value >> 8) & 0xFF);
+}
+
+void appendU32(std::string& out, const uint32_t value) {
+  for (int shift = 0; shift < 32; shift += 8) out += static_cast<char>((value >> shift) & 0xFF);
+}
+
+bool contains(const std::vector<uint32_t>& list, const uint32_t hash) {
+  return std::find(list.begin(), list.end(), hash) != list.end();
+}
+
+void readHashes(const std::string& bytes, size_t at, const size_t count, std::vector<uint32_t>& out) {
+  out.reserve(count);
+  for (size_t i = 0; i < count; ++i, at += 4) out.push_back(readU32(bytes, at));
+}
+
 }  // namespace
 
 void StoryHistory::load(const std::string& bytes) {
-  hashes_.clear();
-  if (bytes.size() < kHeaderBytes || !std::equal(kMagic, kMagic + sizeof(kMagic), bytes.begin())) return;
-  const size_t count = static_cast<uint8_t>(bytes[4]) | static_cast<size_t>(static_cast<uint8_t>(bytes[5])) << 8;
-  if (count > MAX_ENTRIES || bytes.size() != kHeaderBytes + count * 4) return;
-  hashes_.reserve(count);
-  for (size_t i = 0; i < count; ++i) hashes_.push_back(readU32(bytes, kHeaderBytes + i * 4));
+  day_ = 0;
+  today_.clear();
+  older_.clear();
+  if (bytes.size() >= kHeaderV1 && std::equal(kMagicV1, kMagicV1 + 4, bytes.begin())) {
+    const size_t count = readU16(bytes, 4);
+    if (count <= MAX_ENTRIES && bytes.size() == kHeaderV1 + count * 4) readHashes(bytes, kHeaderV1, count, older_);
+    return;
+  }
+  if (bytes.size() < kHeaderV2 || !std::equal(kMagicV2, kMagicV2 + 4, bytes.begin())) return;
+  const size_t todayCount = readU16(bytes, 8);
+  const size_t olderCount = readU16(bytes, 10);
+  if (todayCount + olderCount > MAX_ENTRIES || bytes.size() != kHeaderV2 + (todayCount + olderCount) * 4) return;
+  day_ = readU32(bytes, 4);
+  readHashes(bytes, kHeaderV2, todayCount, today_);
+  readHashes(bytes, kHeaderV2 + todayCount * 4, olderCount, older_);
 }
 
 std::string StoryHistory::serialize() const {
-  std::string out(kMagic, sizeof(kMagic));
-  out.reserve(kHeaderBytes + hashes_.size() * 4);
-  out += static_cast<char>(hashes_.size() & 0xFF);
-  out += static_cast<char>((hashes_.size() >> 8) & 0xFF);
-  for (const uint32_t hash : hashes_) {
-    for (int shift = 0; shift < 32; shift += 8) out += static_cast<char>((hash >> shift) & 0xFF);
-  }
+  std::string out(kMagicV2, sizeof(kMagicV2));
+  out.reserve(kHeaderV2 + size() * 4);
+  appendU32(out, day_);
+  appendU16(out, today_.size());
+  appendU16(out, older_.size());
+  for (const uint32_t hash : today_) appendU32(out, hash);
+  for (const uint32_t hash : older_) appendU32(out, hash);
   return out;
 }
 
-bool StoryHistory::contains(const uint32_t hash) const {
-  return std::find(hashes_.begin(), hashes_.end(), hash) != hashes_.end();
+void StoryHistory::startDay(const uint32_t day) {
+  if (day == day_) return;
+  for (const uint32_t hash : today_) {
+    if (!contains(older_, hash)) older_.push_back(hash);
+  }
+  today_.clear();
+  day_ = day;
+  trim();
 }
 
-void StoryHistory::add(const std::vector<uint32_t>& hashes) {
+bool StoryHistory::seenBefore(const uint32_t hash) const { return contains(older_, hash); }
+
+void StoryHistory::addToday(const std::vector<uint32_t>& hashes) {
   for (const uint32_t hash : hashes) {
-    if (!contains(hash)) hashes_.push_back(hash);
+    if (!contains(today_, hash)) today_.push_back(hash);
   }
-  if (hashes_.size() > MAX_ENTRIES) hashes_.erase(hashes_.begin(), hashes_.end() - MAX_ENTRIES);
+  trim();
+}
+
+void StoryHistory::trim() {
+  // Today's stories are never dropped; the oldest of earlier days go first.
+  if (today_.size() > MAX_ENTRIES) today_.erase(today_.begin(), today_.end() - MAX_ENTRIES);
+  const size_t room = MAX_ENTRIES - today_.size();
+  if (older_.size() > room) older_.erase(older_.begin(), older_.end() - room);
 }
 
 }  // namespace news

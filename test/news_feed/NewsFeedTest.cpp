@@ -357,25 +357,52 @@ TEST(NewsPage, StopsAtTheWantedLength) {
   EXPECT_GE(chars, 1200u);
 }
 
-TEST(NewsHistory, RoundTripsAndDropsOldestEntries) {
+TEST(NewsHistory, KeepsTodayApartFromEarlierDays) {
   news::StoryHistory history;
-  history.add({1, 2, 3, 2});
+  history.startDay(20261130);
+  history.addToday({1, 2, 3, 2});
   EXPECT_EQ(history.size(), 3u);
+  // Same day: today's stories are not "seen before", so a rebuilt edition keeps them.
+  EXPECT_FALSE(history.seenBefore(1));
+
   news::StoryHistory loaded;
   loaded.load(history.serialize());
-  EXPECT_TRUE(loaded.contains(1));
-  EXPECT_TRUE(loaded.contains(3));
-  EXPECT_FALSE(loaded.contains(4));
+  EXPECT_EQ(loaded.day(), 20261130u);
+  EXPECT_FALSE(loaded.seenBefore(2));
+  loaded.startDay(20261130);
+  EXPECT_FALSE(loaded.seenBefore(2));
 
+  // Next day: yesterday's stories are left out.
+  loaded.startDay(20261201);
+  EXPECT_TRUE(loaded.seenBefore(1));
+  EXPECT_TRUE(loaded.seenBefore(3));
+  EXPECT_FALSE(loaded.seenBefore(4));
+  loaded.addToday({4});
+  EXPECT_FALSE(loaded.seenBefore(4));
+}
+
+TEST(NewsHistory, DropsOldestEntriesAndRejectsDamagedData) {
+  news::StoryHistory history;
+  history.startDay(1);
+  history.addToday({1, 2});
+  history.startDay(2);
   std::vector<uint32_t> many;
   for (uint32_t i = 100; i < 100 + news::StoryHistory::MAX_ENTRIES; ++i) many.push_back(i);
-  loaded.add(many);
-  EXPECT_EQ(loaded.size(), news::StoryHistory::MAX_ENTRIES);
-  EXPECT_FALSE(loaded.contains(1));
-  EXPECT_TRUE(loaded.contains(100));
+  history.addToday(many);
+  EXPECT_EQ(history.size(), news::StoryHistory::MAX_ENTRIES);
+  history.startDay(3);
+  EXPECT_FALSE(history.seenBefore(1));
+  EXPECT_TRUE(history.seenBefore(100));
+
+  // Version 1 files (one list, no day) load as earlier days.
+  news::StoryHistory v1;
+  v1.load(std::string("NWH1\x02\x00\x07\x00\x00\x00\x09\x00\x00\x00", 14));
+  v1.startDay(20261130);
+  EXPECT_TRUE(v1.seenBefore(7));
+  EXPECT_TRUE(v1.seenBefore(9));
 
   news::StoryHistory damaged;
-  damaged.load("NWH1\x05");
+  damaged.load("NWH2\x05");
   EXPECT_EQ(damaged.size(), 0u);
   damaged.load(std::string("XXXX\x01\x00\x01\x02\x03\x04", 10));
   EXPECT_EQ(damaged.size(), 0u);

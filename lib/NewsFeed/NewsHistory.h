@@ -7,9 +7,14 @@
 
 namespace news {
 
-// Links of the stories that earlier editions carried, as CRC-32 hashes, so a
-// new edition can leave them out. Oldest entries drop off once the history is
-// full. Stored as "NWH1" + uint16 count + uint32 hashes, little endian.
+// Links of the stories that editions carried, as CRC-32 hashes. Stories from
+// the current day are kept apart from older ones: an update later the same
+// day rebuilds the day's edition with all of today's stories, leaving out only
+// those that earlier days already had.
+//
+// Stored as "NWH2" + uint32 day (yyyymmdd) + uint16 today count + uint16 older
+// count + the hashes (today first), little endian. "NWH1" files (one list,
+// no day) load as older stories.
 class StoryHistory {
  public:
   static constexpr size_t MAX_ENTRIES = 1024;
@@ -18,13 +23,22 @@ class StoryHistory {
   void load(const std::string& bytes);
   std::string serialize() const;
 
-  bool contains(uint32_t hash) const;
-  // Appends the hashes of a new edition, dropping the oldest beyond MAX_ENTRIES.
-  void add(const std::vector<uint32_t>& hashes);
-  size_t size() const { return hashes_.size(); }
+  // Moves the stories of an earlier day to the older list when day changes.
+  void startDay(uint32_t day);
+  // True when an earlier day's edition already had the story.
+  bool seenBefore(uint32_t hash) const;
+  // Records the stories of today's edition.
+  void addToday(const std::vector<uint32_t>& hashes);
+
+  uint32_t day() const { return day_; }
+  size_t size() const { return today_.size() + older_.size(); }
 
  private:
-  std::vector<uint32_t> hashes_;
+  void trim();
+
+  uint32_t day_ = 0;
+  std::vector<uint32_t> today_;
+  std::vector<uint32_t> older_;
 };
 
 }  // namespace news

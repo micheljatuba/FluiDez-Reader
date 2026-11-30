@@ -114,19 +114,11 @@ bool currentDateTime(ReadingStatsDateTime& out) {
   return getCurrentLocalReadingStatsDateTime(out) && out.date.year >= 2025;
 }
 
-bool isEditionName(const char* name) {
-  const size_t length = strlen(name);
-  const size_t prefix = sizeof(EDITION_PREFIX) - 1;
-  const size_t suffix = sizeof(EDITION_SUFFIX) - 1;
-  return length > prefix + suffix && strncmp(name, EDITION_PREFIX, prefix) == 0 &&
-         strcmp(name + length - suffix, EDITION_SUFFIX) == 0;
-}
-
 void loadHistory(news::StoryHistory& history) {
   HalFile file;
   if (!Storage.openFileForRead("NEWS", HISTORY_PATH, file)) return;
   const size_t size = file.fileSize();
-  if (size == 0 || size > 8 + news::StoryHistory::MAX_ENTRIES * 4) return;
+  if (size == 0 || size > 16 + news::StoryHistory::MAX_ENTRIES * 4) return;
   std::string bytes(size, '\0');
   if (file.read(reinterpret_cast<uint8_t*>(&bytes[0]), size) == static_cast<int>(size)) history.load(bytes);
 }
@@ -144,42 +136,17 @@ size_t textLength(const std::vector<std::string>& paragraphs) {
                          [](const size_t total, const std::string& paragraph) { return total + paragraph.size(); });
 }
 
-// Newest edition in /Notícias; names carry the date, so the largest is newest.
-std::string latestEditionPath() {
-  std::string latest;
-  HalFile dir = Storage.open(NEWS_DIR);
-  if (!dir || !dir.isDirectory()) return latest;
-  char name[128];
-  for (auto file = dir.openNextFile(); file; file = dir.openNextFile()) {
-    if (file.isDirectory()) continue;
-    file.getName(name, sizeof(name));
-    if (isEditionName(name) && latest < name) latest = name;
-  }
-  return latest.empty() ? latest : std::string(NEWS_DIR) + "/" + latest;
-}
-
-// Keeps the newest editions. Names carry the date and time, so name order is
-// chronological order.
+// Keeps the newest editions in /Notícias and only the current one on the
+// shelf: earlier editions stay in the folder but leave the recent books.
 void pruneOldEditions(const size_t keep, const std::string& current) {
-  std::vector<std::string> editions;
-  {
-    HalFile dir = Storage.open(NEWS_DIR);
-    if (!dir || !dir.isDirectory()) return;
-    char name[128];
-    for (auto file = dir.openNextFile(); file; file = dir.openNextFile()) {
-      if (file.isDirectory()) continue;
-      file.getName(name, sizeof(name));
-      if (isEditionName(name)) editions.emplace_back(std::string(NEWS_DIR) + "/" + name);
-    }
-  }
-  if (editions.size() <= keep) return;
-  std::sort(editions.begin(), editions.end());
-  const size_t excess = editions.size() - keep;
-  for (size_t i = 0; i < excess; ++i) {
+  const auto editions = NewsStore::editionPaths();
+  const size_t excess = editions.size() > keep ? editions.size() - keep : 0;
+  for (size_t i = 0; i < editions.size(); ++i) {
     if (editions[i] == current) continue;
+    RECENT_BOOKS.removeByPath(editions[i]);
+    if (i >= excess) continue;
     LOG_INF("NEWS", "Removing old edition %s", editions[i].c_str());
     clearBookCache(editions[i]);
-    RECENT_BOOKS.removeByPath(editions[i]);
     Storage.remove(editions[i].c_str());
   }
 }
@@ -363,6 +330,9 @@ void NewsUpdateActivity::runUpdate() {
   // from the next edition.
   news::StoryHistory history;
   loadHistory(history);
+  // One edition per day: an update later the same day rebuilds it with all of
+  // today's stories, leaving out only those that earlier days had.
+  history.startDay(static_cast<uint32_t>(now.date.year) * 10000 + now.date.month * 100 + now.date.day);
   std::vector<uint32_t> editionLinks;
   size_t skippedOld = 0;
 
@@ -384,7 +354,7 @@ void NewsUpdateActivity::runUpdate() {
         hash = news::StoredZipWriter::crc32(item.link);
         if (std::find(seenLinks.begin(), seenLinks.end(), hash) != seenLinks.end()) return true;
         seenLinks.push_back(hash);
-        if (onlyNew && history.contains(hash)) {
+        if (onlyNew && history.seenBefore(hash)) {
           ++skippedOld;
           return true;
         }
@@ -457,21 +427,14 @@ void NewsUpdateActivity::runUpdate() {
     return;
   }
 
-  char editionName[64];
-  snprintf(editionName, sizeof(editionName), "%04u-%02u-%02u %02uh%02u", now.date.year, now.date.month, now.date.day,
-           now.hour, now.minute);
-  std::string path = std::string(NEWS_DIR) + "/" + EDITION_PREFIX + editionName + EDITION_SUFFIX;
+  // One book per day: today's update replaces today's edition, which keeps a
+  // single shelf entry and the same place in the folder.
+  char editionName[32];
+  snprintf(editionName, sizeof(editionName), "%04u-%02u-%02u", now.date.year, now.date.month, now.date.day);
+  const std::string path = std::string(NEWS_DIR) + "/" + EDITION_PREFIX + editionName + EDITION_SUFFIX;
   if (Storage.exists(path.c_str())) {
-    // A second update in the same minute keeps the first edition: with "only
-    // new stories" it holds stories this one leaves out. The seconds keep the
-    // names in chronological order.
-    snprintf(editionName, sizeof(editionName), "%04u-%02u-%02u %02uh%02um%02u", now.date.year, now.date.month,
-             now.date.day, now.hour, now.minute, now.second);
-    path = std::string(NEWS_DIR) + "/" + EDITION_PREFIX + editionName + EDITION_SUFFIX;
-    if (Storage.exists(path.c_str())) {
-      clearBookCache(path);
-      Storage.remove(path.c_str());
-    }
+    clearBookCache(path);
+    Storage.remove(path.c_str());
   }
   if (!Storage.rename(TEMP_EDITION, path.c_str())) {
     LOG_ERR("NEWS", "Cannot rename the edition to %s", path.c_str());
@@ -484,7 +447,7 @@ void NewsUpdateActivity::runUpdate() {
 
   LOG_INF("NEWS", "Edition saved: %s (%u articles, %u already read left out)", path.c_str(),
           static_cast<unsigned>(articles), static_cast<unsigned>(skippedOld));
-  history.add(editionLinks);
+  history.addToday(editionLinks);
   saveHistory(history);
   pruneOldEditions(NEWS_STORE.getKeepEditions(), path);
   openEdition(path);
@@ -506,7 +469,7 @@ void NewsUpdateActivity::openEdition(const std::string& path) {
 }
 
 void NewsUpdateActivity::openLatestEdition() {
-  const std::string path = latestEditionPath();
+  const std::string path = NewsStore::latestEditionPath();
   if (path.empty()) {
     finish();
     return;

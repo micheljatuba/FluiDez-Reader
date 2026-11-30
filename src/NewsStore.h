@@ -43,6 +43,12 @@ class NewsStore : public PersistableStore<NewsStore> {
     const std::string prefix = std::string(EDITIONS_DIR) + "/";
     return path.compare(0, prefix.size(), prefix) == 0;
   }
+  // True for an edition file name, e.g. "Notícias 2026-11-30.epub".
+  static bool isEditionName(const char* name);
+  // Every edition in EDITIONS_DIR, oldest first (names carry the date).
+  static std::vector<std::string> editionPaths();
+  // Newest edition, or empty when there is none.
+  static std::string latestEditionPath();
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
   bool loadFromFile();
