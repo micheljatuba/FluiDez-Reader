@@ -119,12 +119,21 @@ constexpr char kStyle[] =
     "p.headline{font-size:1.1em;margin:1em 0 0.2em;text-align:left;}"
     "p.meta{font-size:0.85em;font-style:italic;margin:0 0 0.6em;text-align:left;}"
     "p.source{font-size:0.8em;text-align:right;margin:0.4em 0 0;}"
-    "hr{margin:1.2em 0;}ul{padding-left:1.2em;}li{margin:0.3em 0;}";
+    "hr{margin:1.2em 0;}ul{padding-left:1.2em;}li{margin:0.5em 0;text-align:left;}"
+    "p.nav{font-size:0.9em;text-align:left;margin:1em 0 0;}";
 
-// Readers start a new page at each table-of-contents anchor, so the first
-// story links to the chapter itself and shares its page with the source name.
-std::string articleHref(const std::string& file, const size_t index) {
-  return index == 0 ? file : file + "#a" + std::to_string(index + 1);
+std::string articleAnchor(const size_t index) { return "a" + std::to_string(index + 1); }
+
+// Every story, the first included, is its own anchor: the chapter's first page
+// holds the source's headline index.
+std::string articleHref(const std::string& file, const size_t index) { return file + "#" + articleAnchor(index); }
+
+void appendLink(std::string& out, const std::string& href, const std::string& label) {
+  out += "<a href=\"";
+  out += href;
+  out += "\">";
+  out += escapeXml(label);
+  out += "</a>";
 }
 
 std::string chapterFile(const size_t index) {
@@ -160,29 +169,37 @@ bool NewsEpubBuilder::begin() {
                   "media-type=\"application/oebps-package+xml\"/></rootfiles>\n</container>\n");
 }
 
-std::string NewsEpubBuilder::chapterXhtml(const NewsSection& section, const size_t chapterIndex,
-                                          const std::string& language) {
-  (void)chapterIndex;
+std::string NewsEpubBuilder::chapterXhtml(const NewsSection& section, const size_t chapterIndex, const Info& info) {
+  const std::string file = chapterFile(chapterIndex);
   std::string out;
   size_t estimate = 1024;
   for (const auto& article : section.articles) {
-    estimate += article.title.size() + article.meta.size() + 160;
+    estimate += article.title.size() * 2 + article.meta.size() + info.backToIndexLabel.size() +
+                info.backToFrontLabel.size() + 200;
     for (const auto& p : article.paragraphs) estimate += p.size() + 16;
   }
   out.reserve(estimate);
-  appendHead(out, section.title, language);
+  appendHead(out, section.title, info.language);
   out += "<h1>";
   out += escapeXml(section.title);
-  out += "</h1>\n";
+  out += "</h1>\n<ul class=\"index\">\n";
+  for (size_t i = 0; i < section.articles.size(); ++i) {
+    out += "<li>";
+    appendLink(out, "#" + articleAnchor(i), section.articles[i].title);
+    out += "</li>\n";
+  }
+  out += "</ul>\n";
+  if (!info.backToFrontLabel.empty()) {
+    out += "<p class=\"nav\">";
+    appendLink(out, "front.xhtml", info.backToFrontLabel);
+    out += "</p>\n";
+  }
   for (size_t i = 0; i < section.articles.size(); ++i) {
     const auto& article = section.articles[i];
-    if (i > 0) out += "<hr/>\n";
-    char anchor[16];
-    std::snprintf(anchor, sizeof(anchor), "a%u", static_cast<unsigned>(i + 1));
     // Headlines are bold paragraphs: readers draw headings centered and large
     // by default, which would fill half a page per story.
     out += "<p class=\"headline\" id=\"";
-    out += anchor;
+    out += articleAnchor(i);
     out += "\"><b>";
     out += escapeXml(article.title);
     out += "</b></p>\n";
@@ -201,6 +218,13 @@ std::string NewsEpubBuilder::chapterXhtml(const NewsSection& section, const size
       out += escapeXml(article.source);
       out += "</p>\n";
     }
+    if (!info.backToIndexLabel.empty() || !info.backToFrontLabel.empty()) {
+      out += "<p class=\"nav\">";
+      if (!info.backToIndexLabel.empty()) appendLink(out, file, info.backToIndexLabel);
+      if (!info.backToIndexLabel.empty() && !info.backToFrontLabel.empty()) out += " \xC2\xB7 ";
+      if (!info.backToFrontLabel.empty()) appendLink(out, "front.xhtml", info.backToFrontLabel);
+      out += "</p>\n";
+    }
   }
   out += "</body>\n</html>\n";
   return out;
@@ -211,7 +235,7 @@ bool NewsEpubBuilder::addSection(const NewsSection& section) {
   SectionToc toc{section.title, chapterFile(toc_.size()), {}};
   toc.articleTitles.reserve(section.articles.size());
   for (const auto& article : section.articles) toc.articleTitles.push_back(article.title);
-  if (!zip_.add("OEBPS/" + toc.file, chapterXhtml(section, toc_.size(), info_.language))) return false;
+  if (!zip_.add("OEBPS/" + toc.file, chapterXhtml(section, toc_.size(), info_))) return false;
   articleCount_ += section.articles.size();
   toc_.push_back(std::move(toc));
   return true;
@@ -238,7 +262,7 @@ std::string NewsEpubBuilder::frontPageXhtml() const {
     char count[16];
     std::snprintf(count, sizeof(count), " (%u)", static_cast<unsigned>(section.articleTitles.size()));
     out += "<li>";
-    out += escapeXml(section.title);
+    appendLink(out, section.file, section.title);
     out += count;
     out += "</li>\n";
   }

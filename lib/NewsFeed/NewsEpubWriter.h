@@ -59,9 +59,11 @@ struct NewsSection {
   std::vector<NewsArticle> articles;
 };
 
-// Builds a news edition EPUB (EPUB 3 with an EPUB 2 NCX for older readers):
-// a front page listing the sources, then one chapter per feed with an anchor
-// per article so the table of contents can jump straight to any story.
+// Builds a news edition EPUB (EPUB 3 with an EPUB 2 NCX for older readers),
+// navigable with links: the front page links each source to its chapter; each
+// chapter opens with an index of its headlines linking to the stories; every
+// story ends with links back to that index and to the front page. Stories are
+// table-of-contents anchors, so readers start each one on a new page.
 class NewsEpubBuilder {
  public:
   struct Info {
@@ -72,6 +74,8 @@ class NewsEpubBuilder {
     std::string modified;          // ISO 8601 UTC for dcterms:modified, e.g. "2026-11-29T10:15:00Z".
     std::string contentsLabel;     // Front page heading over the source list.
     std::string unavailableLabel;  // Front page heading over sources that failed.
+    std::string backToIndexLabel;  // Link after each story to its source's index.
+    std::string backToFrontLabel;  // Link to the front page.
   };
 
   NewsEpubBuilder(StoredZipWriter& zip, Info info);
@@ -89,7 +93,7 @@ class NewsEpubBuilder {
   size_t articleCount() const { return articleCount_; }
 
   // Exposed for tests.
-  static std::string chapterXhtml(const NewsSection& section, size_t chapterIndex, const std::string& language);
+  static std::string chapterXhtml(const NewsSection& section, size_t chapterIndex, const Info& info);
 
  private:
   struct SectionToc {

@@ -219,8 +219,9 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
     out.append(reinterpret_cast<const char*>(data), len);
     return true;
   });
-  news::NewsEpubBuilder builder(zip, {"Notícias de 29/11/2026", "fluidez-news-20261129", "pt-BR", "29/11/2026",
-                                      "2026-11-29T10:00:00Z", "Fontes"});
+  news::NewsEpubBuilder builder(
+      zip, {"Notícias de 29/11/2026", "fluidez-news-20261129", "pt-BR", "29/11/2026", "2026-11-29T10:00:00Z", "Fontes",
+            "Indisponíveis", "Outras matérias", "Voltar à capa"});
   ASSERT_TRUE(builder.begin());
   news::NewsSection section{"Jornal & Cia", {{"Título <1>", "29/11/2026", "a.com", {"Parágrafo um.", "Dois."}}}};
   ASSERT_TRUE(builder.addSection(section));
@@ -239,10 +240,15 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
   EXPECT_EQ(static_cast<uint8_t>(out[eocd + 10]), 7);
   EXPECT_NE(out.find("Jornal &amp; Cia"), std::string::npos);
   EXPECT_NE(out.find("T\xC3\xADtulo &lt;1&gt;"), std::string::npos);
-  // The first story links to the chapter itself (readers break pages at anchors).
-  EXPECT_NE(out.find("<content src=\"chapter01.xhtml\"/>"), std::string::npos);
-  EXPECT_EQ(out.find("chapter01.xhtml#a1"), std::string::npos);
+  // Navigation: the front page links to the source, the source opens with a
+  // headline index, and each story links back to the index and the front.
+  EXPECT_NE(out.find("<li><a href=\"chapter01.xhtml\">Jornal &amp; Cia</a> (1)</li>"), std::string::npos);
+  EXPECT_NE(out.find("<ul class=\"index\">\n<li><a href=\"#a1\">T\xC3\xADtulo &lt;1&gt;</a></li>"), std::string::npos);
+  EXPECT_NE(out.find("<content src=\"chapter01.xhtml#a1\"/>"), std::string::npos);
   EXPECT_NE(out.find("<p class=\"headline\" id=\"a1\"><b>"), std::string::npos);
+  EXPECT_NE(out.find("<p class=\"nav\"><a href=\"chapter01.xhtml\">Outras mat\xC3\xA9rias</a> \xC2\xB7 "
+                     "<a href=\"front.xhtml\">Voltar \xC3\xA0 capa</a></p>"),
+            std::string::npos);
   EXPECT_EQ(out.find("chapter02.xhtml"), std::string::npos);
 }
 

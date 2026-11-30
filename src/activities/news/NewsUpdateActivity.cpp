@@ -347,6 +347,8 @@ void NewsUpdateActivity::runUpdate() {
   info.modified = modified;
   info.contentsLabel = tr(STR_NEWS_IN_THIS_EDITION);
   info.unavailableLabel = tr(STR_NEWS_NOT_UPDATED);
+  info.backToIndexLabel = tr(STR_NEWS_MORE_FROM_SOURCE);
+  info.backToFrontLabel = tr(STR_NEWS_BACK_TO_FRONT);
   news::NewsEpubBuilder builder(zip, std::move(info));
   bool writeOk = builder.begin();
 
