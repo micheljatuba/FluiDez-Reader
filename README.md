@@ -27,7 +27,24 @@ O **FluiDez Reader** é um firmware de código aberto para leitores de tinta ele
 
 O nome junta *flui* (a leitura flui) e *dez* (nota dez). A identidade visual, os recursos e as correções descritos abaixo são do FluiDez Reader. A visão e o escopo do projeto estão em [SCOPE.md](SCOPE.md).
 
-## Destaques da versão 1.6-fluidez14
+## Destaques
+
+### Notícias do dia, só texto
+
+Escolha os sites que você acompanha e o leitor monta um jornal do dia em forma de livro: só texto, sem imagens, propagandas nem menus, com um resumo de vários parágrafos de cada matéria.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/fluidez/news-edition.png" alt="Capa da edição Notícias de 30/11/2026, atualizada às 16:04, com a lista Nesta edição e a fonte Jornal da Serra com duas matérias" width="200"><br><sub>Capa da edição</sub></td>
+    <td align="center"><img src="docs/images/fluidez/news-story.png" alt="Primeira página da matéria Biblioteca municipal abre aos domingos e ganha sala de leitura silenciosa, com data, autor e o texto em parágrafos" width="200"><br><sub>Matéria com o texto completo</sub></td>
+  </tr>
+</table>
+
+- **Fontes à sua escolha:** na página **Notícias** do portal web (`http://fluidez.local/news`), adicione até 16 feeds RSS ou Atom ou escolha entre as sugestões, como g1, Folha, BBC News Brasil, Agência Brasil, Nexo, Tecnoblog e Público.
+- **Um toque para atualizar:** toque em **Notícias** na tela *Início*. O leitor se conecta ao Wi-Fi, baixa as matérias e abre a edição de hoje, com sumário por fonte.
+- **Texto completo do site:** quando o feed de uma fonte traz só uma prévia, ligue essa opção nela e o leitor abre a página de cada matéria para pegar o texto inteiro, deixando de fora menus, legendas, tweets e "leia também".
+- **Só matérias novas:** cada edição traz apenas o que ainda não apareceu nas anteriores. Se não houver nada novo, o leitor avisa e abre a última edição.
+- **Do seu jeito:** filtre por assuntos (para todas as fontes ou para cada uma), escolha quantas matérias por fonte, o tamanho do resumo e quantas edições guardar na pasta **Notícias**; as mais antigas são apagadas sozinhas.
 
 ### Uma tela Início com a cara do FluiDez
 
@@ -83,34 +100,22 @@ Imagens do simulador do X4 Pro, com a interface em português. Os livros de exem
 
 ### Início e biblioteca
 
-- **Temas FluiDez e imagem de repouso própria:** veja os [destaques](#destaques-da-versão-16-fluidez14).
+- **Notícias, temas FluiDez e imagem de repouso própria:** veja os [destaques](#destaques).
+- **Notícias em todos os temas:** o atalho aparece no *Início* quando há fontes cadastradas, inclusive na barra de ícones do tema Cover Grid.
 - **Livros fixados:** fixe até seis livros no topo de *Livros recentes*. Eles ficam na ordem em que foram fixados, logo depois de *Continuar lendo*, e continuam na lista quando livros mais antigos ou concluídos saem dela.
 - **Menu do livro no Início:** segure a capa de um livro para *Fixar no topo* ou *Desafixar*, *Marcar como concluído* ou *Remover dos Livros recentes*, sem sair do *Início*. Em leitores sem toque, segure *Confirmar* sobre o livro selecionado.
 - **Tema Lyra Grade:** grade 3x2 com seis livros (o atual, os fixados e os recentes), cada um com barra de progresso e uma fita nos fixados.
 - **Lyra Carousel:** mostra até cinco livros, dois de cada lado da capa selecionada.
 - **Painel:** estatísticas com rótulos curtos e maiores ("Leitura", "Restante", "Previsão") que quebram linha em vez de serem cortados, em um layout que não invade a capa, o título nem o rodapé.
 
-### Bateria e resposta
-
-- Teclado, escolha de Wi-Fi, transferência e sincronização Nearby e o resultado do download de fontes respeitam o *Tempo para repousar* quando ficam parados.
-- Telas de espera (limpeza de cache, backup de estatísticas, ajuste do relógio, atualização de firmware, download de fontes), o *Bloqueio rápido* e os atalhos não deixam a CPU em velocidade máxima.
-- O toque responde mais rápido depois que a tela fica parada.
-- A contagem para repousar só começa quando downloads longos e limpezas terminam, para o resultado ficar visível.
-
-### Confiabilidade
-
-- As estatísticas de cada livro sobrevivem a uma falha do cartão SD durante a gravação.
-- O gerenciador de arquivos web aceita pastas com `%` no nome, e o envio de arquivos diferencia arquivos otimizados, originais enviados após falha na otimização e envios com erro.
-- Renomear pelos metadados do EPUB escolhe o autor, e não o tradutor.
-
 ### E mais
 
 - **Identidade própria:** símbolo e logotipo nas telas de inicialização e de repouso, no rodapé das Configurações, no nome do aparelho e no portal web. Veja a [identidade visual](docs/brand/README.md).
-- **Catálogo de fontes próprio:** *Configurações > Leitor > Opções de fonte > Baixar fontes* baixa as fontes do servidor do FluiDez, com 29 famílias, incluindo Gelasio, EB Garamond, Crimson Pro, Jost e Arimo, que só o FluiDez oferece.
+- **Catálogo de fontes próprio:** *Configurações > Leitor > Opções de fonte > Baixar fontes* baixa as fontes do servidor do FluiDez, com 29 famílias, incluindo Gelasio, EB Garamond, Crimson Pro, Jost e Arimo, que só o FluiDez oferece. Fontes próprias também podem ser copiadas para o cartão SD ([SD card fonts](docs/sd-card-fonts.md), em inglês).
 - **Portal web em português:** todas as páginas do `http://fluidez.local/` seguem o idioma do navegador, com um seletor Português/English no rodapé.
 - **Telas de descanso e de inicialização pela web:** a página *Telas* do portal converte qualquer imagem para as duas telas e pode sortear uma imagem diferente da pasta a cada vez.
 - **Português e inglês** embutidos no firmware.
-- **Atualizações por este repositório:** *Verificar atualizações* instala as versões publicadas aqui.
+- **Atualizações por este repositório:** *Verificar atualizações* baixa e instala pelo Wi-Fi as versões publicadas aqui.
 - **Plugin próprio para o Calibre** e nomes de rede próprios: o portal web atende em `http://fluidez.local/` e o hotspot do leitor se chama `FluiDez-Reader` (veja [Calibre](#calibre)).
 
 As novidades de cada versão, em português, estão em [NOVIDADES](NOVIDADES.md) e na [página de versões](https://github.com/micheljatuba/FluiDez-Reader/releases). O histórico técnico completo, em inglês, está no [CHANGELOG](CHANGELOG.md).
@@ -152,6 +157,9 @@ Se o leitor ainda usa o firmware original do CrossInk, a primeira instalação p
 
 Depois da primeira instalação, use **Configurações > Sistema > Verificar atualizações**. O leitor consulta a versão mais recente publicada neste repositório e instala o firmware do seu aparelho. As atualizações também são feitas por sua conta e risco, e o próprio leitor exibe esse aviso antes de instalar.
 
+> [!NOTE]
+> Até a versão 1.6-fluidez20, a atualização pelo Wi-Fi podia falhar no meio do download por falta de memória. Se o seu leitor usa uma dessas versões, instale a próxima pelo cartão SD, como na [instalação](#instalação). A partir dela, as atualizações seguintes chegam direto no aparelho.
+
 ## Calibre
 
 Para enviar livros do Calibre pela rede Wi-Fi, use o plugin **FluiDez Reader** para Calibre:
@@ -161,19 +169,6 @@ Para enviar livros do Calibre pela rede Wi-Fi, use o plugin **FluiDez Reader** p
 3. No leitor, abra **Transferência de arquivos > Calibre sem fio** e, no Calibre, use **Enviar para o dispositivo**.
 
 Mais detalhes, configurações e solução de problemas estão no [README do plugin](calibre-plugin/README.md).
-
-## Fontes extras
-
-As famílias Gelasio, EB Garamond, Crimson Pro, Jost e Arimo estão no catálogo do aparelho: baixe-as em **Configurações > Leitor > Opções de fonte > Baixar fontes**. Se preferir gerá-las no computador, a partir de uma cópia deste repositório (requer Git e Python 3):
-
-```sh
-git clone https://github.com/micheljatuba/FluiDez-Reader.git
-cd FluiDez-Reader
-python3 -m pip install -r lib/EpdFont/scripts/requirements.txt
-python3 lib/EpdFont/scripts/build-sd-fonts.py --only Gelasio,EBGaramond,CrimsonPro,Jost,Arimo --output-dir ./generated-fonts
-```
-
-Depois, copie as pastas das famílias geradas para `/.fonts/` (ou `/fonts/`) no cartão SD. Mais detalhes em [SD card fonts](docs/sd-card-fonts.md).
 
 ## Dicas para uma boa leitura
 

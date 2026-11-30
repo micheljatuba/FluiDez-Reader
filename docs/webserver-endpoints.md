@@ -19,6 +19,7 @@ the IP address shown on the device screen.
 | `GET` | `/files` | File manager page |
 | `GET` | `/settings` | Web settings page |
 | `GET` | `/fonts` | SD-card font manager page |
+| `GET` | `/news` | News sources and edition settings page |
 | `GET` | `/js/jszip.min.js` | JavaScript asset used by the file manager |
 
 ## Device Status
@@ -363,6 +364,59 @@ curl -X POST \
   -H "Content-Type: application/json" \
   -d '{"index":0}' \
   http://fluidez.local/api/opds/delete
+```
+
+## News API
+
+The News page edits `/.crosspoint/news.json`. The device reads it when the user
+opens News, downloads each feed and builds the edition in `/Notícias`.
+
+### `GET /api/news`
+
+Returns the sources, the edition settings and the limits the page enforces.
+
+```bash
+curl http://fluidez.local/api/news
+```
+
+```json
+{
+  "feeds": [
+    {"name": "g1", "url": "https://g1.globo.com/rss/g1/"},
+    {"name": "BBC News Brasil", "url": "https://feeds.bbci.co.uk/portuguese/rss.xml", "fullText": true}
+  ],
+  "keywords": "economia, tecnologia",
+  "articlesPerFeed": 8,
+  "keepEditions": 7,
+  "summaryChars": 2400,
+  "onlyNew": true,
+  "maxFeeds": 16,
+  "maxArticlesPerFeed": 30,
+  "maxKeepEditions": 60,
+  "minSummaryChars": 600,
+  "maxSummaryChars": 6000
+}
+```
+
+### `POST /api/news`
+
+Replaces the whole configuration. Out-of-range numbers are clamped to the limits
+above; feeds without a `url` are dropped.
+
+| Field | Meaning |
+|-------|---------|
+| `feeds[].name` | Optional display name; the feed title is used when empty |
+| `feeds[].url` | RSS 2.0 or Atom feed address |
+| `feeds[].keywords` | Topics for this source only; empty uses `keywords` |
+| `feeds[].fullText` | Download each story's web page for its full text (default `false`) |
+| `keywords` | Comma-separated topics; empty keeps every story |
+| `articlesPerFeed` | Stories per source |
+| `keepEditions` | Editions kept in `/Notícias`; older ones are deleted |
+| `summaryChars` | Target summary length in bytes of UTF-8 text |
+| `onlyNew` | Leave out stories earlier editions had (default `true`) |
+
+```bash
+curl -X POST   -H "Content-Type: application/json"   -d '{"feeds":[{"name":"g1","url":"https://g1.globo.com/rss/g1/"}],"keywords":"","articlesPerFeed":8,"keepEditions":7,"summaryChars":2400,"onlyNew":true}'   http://fluidez.local/api/news
 ```
 
 ## Wi-Fi Credential API

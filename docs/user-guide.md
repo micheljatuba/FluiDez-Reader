@@ -19,6 +19,7 @@ Este guia cobre o uso diário do aparelho. Para referências específicas, veja 
     - [3.2 Modo de leitura](#32-modo-de-leitura)
     - [3.3 Tela Explorar arquivos](#33-tela-explorar-arquivos)
     - [3.4 Tela Biblioteca](#34-tela-biblioteca)
+    - [3.4.1 Notícias](#341-notícias)
     - [3.5 Tela Transferência de arquivos](#35-tela-transferência-de-arquivos)
     - [3.5.1 Transferências sem fio do Calibre](#351-transferências-sem-fio-do-calibre)
     - [3.6 Configurações](#36-configurações)
@@ -144,6 +145,17 @@ Se os arquivos foram alterados por fora enquanto o leitor ficou ligado, use **At
 - **Manter livros fixados:** livros fixados permanecem no histórico quando livros mais novos empurram os antigos para fora da lista de 18 livros e quando **Limpar livros lidos da lista de recentes** está ativado. Escolha **Remover dos Livros recentes** ou exclua o livro para removê-lo.
 - **Tela Início:** **Continuar lendo** ainda abre o livro que você leu mais recentemente. Livros fixados aparecem depois dele nos temas de Início com várias capas (**Lyra Extended** mostra 3 livros, **Lyra Carousel** mostra 5 e **Lyra Grade** mostra 6). Em temas de uma capa, trocar o livro do Início (por exemplo, deslizando para a esquerda ou segurando **Confirmar**) alterna entre o livro atual e até dois livros fixados; com um livro fixado, o livro lido anteriormente permanece no ciclo.
 - **Fixar a partir do Início:** em qualquer tema de Início, mantenha a capa de um livro pressionada (ou, em temas com várias capas sem toque, segure **Confirmar** no livro selecionado) para abrir **Fixar no topo** / **Desafixar**, **Marcar como concluído** e **Remover dos Livros recentes** sem sair do Início.
+
+### 3.4.1 Notícias
+
+**Notícias** monta um jornal do dia em forma de livro, só com texto, a partir dos sites que você escolher. O atalho aparece na tela Início quando há pelo menos uma fonte cadastrada, inclusive na barra de ícones do tema Cover Grid.
+
+- **Cadastrar fontes:** com o leitor no portal web, abra `http://fluidez.local/news` (página **Notícias**). Adicione até 16 feeds RSS ou Atom, ou escolha entre as sugestões. Cada fonte pode ter assuntos próprios e a opção **Texto completo do site**.
+- **Atualizar:** toque em **Notícias** no Início. O leitor se conecta ao Wi-Fi, baixa as matérias de cada fonte, monta a edição e a abre. A capa traz a data, a hora da atualização e a lista de fontes; fontes que não puderam ser baixadas aparecem nela como não atualizadas.
+- **Texto completo do site:** quando o feed traz só uma prévia, o leitor abre a página de cada matéria e guarda o texto da reportagem, sem menus, legendas, tweets nem "leia também". É mais lento, porque baixa uma página por matéria. Se a página não abrir ou tiver pouco texto, fica o texto do feed.
+- **Só matérias novas:** ligada por padrão, faz cada edição trazer apenas as matérias que ainda não apareceram nas anteriores. Se não houver nada novo, o leitor avisa; pressione **Confirmar** (ou toque na tela) para abrir a última edição.
+- **Assuntos, quantidade e tamanho:** filtre por assuntos separados por vírgula (acentos e maiúsculas não importam), escolha quantas matérias por fonte e o tamanho do resumo, de cerca de um parágrafo a quase o texto inteiro.
+- **Edições guardadas:** as edições ficam na pasta **Notícias** do cartão, com a data e a hora no nome, e as mais antigas são apagadas sozinhas (7 por padrão).
 
 ### 3.5 Tela Transferência de arquivos
 
