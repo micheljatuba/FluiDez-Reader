@@ -4,9 +4,10 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+## [v1.6-fluidez22] - 2026-11-30
+
 - **Notícias navegáveis:** na capa da edição, toque no nome de uma fonte para ver a lista de títulos dela e toque num título para abrir a matéria. No fim de cada matéria há links para as outras matérias da fonte e para a capa, e o botão **Voltar** retorna ao índice. Não é mais preciso sair para a tela inicial para escolher outra matéria.
 - **Portal:** a página **Notícias** volta a mostrar as fontes e as opções salvas no aparelho.
-
 - **Notícias, mais sugestões:** a página **Notícias** do portal agora sugere mais de 40 fontes, agrupadas em notícias gerais, tecnologia, inteligência artificial (OpenAI, Google DeepMind, Hugging Face, MIT Technology Review, The Verge e outras), segurança (Krebs on Security, BleepingComputer, The Hacker News, SecurityWeek, Schneier, CISO Advisor e outras) e Azure (Azure Blog, Azure Updates, blogs de arquitetura e infraestrutura, Foundry e outros). Todas foram testadas com o leitor, e as que só trazem prévia no feed já vêm com **Texto completo do site** ligado.
 
 ## [v1.6-fluidez21] - 2026-11-30

@@ -6,6 +6,8 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez22] - 2026-11-30
+
 ### Changed
 
 - News editions are navigable with links: the front page links each source to its chapter, each chapter opens with an index of its headlines (`#aN` anchors, now including the first story) and a link to the front page, and every story ends with links to its source index and the front page. The reader treats these as TOC chapter jumps, so Back returns to the index.
