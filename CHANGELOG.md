@@ -6,6 +6,8 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez23] - 2026-11-30
+
 ### Changed
 
 - News stories open with a "« Back to the stories" link that carries the story anchor, so it is the first line of the story's page. In News editions (books under `/Notícias`), a short Back press with no link origin steps up one level: from a story to its source index (pages before the `a1` anchor), from an index to the front page, and only then leaves the book.

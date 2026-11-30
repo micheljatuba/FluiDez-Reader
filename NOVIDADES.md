@@ -4,6 +4,8 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+## [v1.6-fluidez23] - 2026-11-30
+
 - **Voltar nas Notícias:** cada matéria começa com o link **« Voltar às matérias**, e o botão **Voltar** do aparelho agora sobe um nível de cada vez: da matéria para o índice da fonte, do índice para a capa e só então para a tela Início. Antes, quem chegava à matéria virando páginas ou reabrindo a edição saía direto para o Início.
 
 ## [v1.6-fluidez22] - 2026-11-30
