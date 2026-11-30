@@ -10,6 +10,10 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 - News: a daily edition built on the device from RSS 2.0 and Atom feeds. The web portal's News page (`/news`, `GET`/`POST /api/news`, stored in `/.crosspoint/news.json`) lists up to 16 sources with suggestions, global and per-source topics, stories per source, summary length and editions to keep. Home shows News when sources exist; it reboots into the minimal network boot (`NetworkBootTarget::NEWS`), streams each feed through expat, and writes a stored-ZIP EPUB 3 (with NCX) to `/Notícias`, then opens it. Summaries keep whole paragraphs up to the chosen length and drop captions, "related" boxes, promo lines and "read more" links; Windows-1252 and ISO-8859-15 feeds are accepted. Library in `lib/NewsFeed` with host tests in `test/news_feed`.
 
+### Fixed
+
+- OTA updates no longer fail partway through the firmware download. GitHub's asset host ignores the 2 KB TLS `max_fragment_length` request and sends 16 KB records; the OTA download now reserves one full-record buffer (as OPDS book downloads do) instead of allocating and freeing one per record until the heap fragments.
+
 ## [v1.6-fluidez20] - 2026-11-18
 
 ### Changed

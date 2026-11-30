@@ -8,6 +8,7 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
   - só texto, sem imagens nem propagandas, com um resumo de vários parágrafos de cada matéria (o tamanho é ajustável no portal);
   - assuntos de interesse filtram as matérias, para todas as fontes ou para cada uma;
   - as edições ficam na pasta **Notícias**, e as mais antigas são apagadas sozinhas (7 por padrão).
+- **Atualização pelo aparelho:** a atualização pelo Wi-Fi não falha mais no meio do download do firmware por falta de memória. Esta versão ainda precisa ser instalada pelo computador; as seguintes já chegam direto no aparelho.
 
 ## [v1.6-fluidez20] - 2026-11-18
 
