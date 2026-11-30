@@ -4,6 +4,8 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+## [v1.6-fluidez21] - 2026-11-30
+
 - **Notícias:** o FluiDez monta um jornal do dia com os sites que você escolher. Na nova página **Notícias** do portal web, adicione os feeds (RSS ou Atom) ou escolha entre as sugestões, como g1, Folha, BBC News Brasil, Agência Brasil, Nexo, Tecnoblog e Público. Ao tocar em **Notícias** na tela inicial, o leitor se conecta ao Wi-Fi, baixa as matérias e abre um livro com a edição de hoje:
   - só texto, sem imagens nem propagandas, com um resumo de vários parágrafos de cada matéria (o tamanho é ajustável no portal);
   - assuntos de interesse filtram as matérias, para todas as fontes ou para cada uma;
@@ -11,7 +13,7 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
   - **texto completo do site:** para fontes cujo feed traz só uma prévia (como BBC e Folha), ligue essa opção na fonte e o leitor abre a página de cada matéria para pegar o texto inteiro, sem menus, propagandas, legendas nem "leia também";
   - **só matérias novas:** cada edição traz apenas o que ainda não apareceu nas anteriores; se não houver nada novo, o leitor avisa e abre a última edição;
   - Notícias também aparece na tela inicial com grade de capas.
-- **Atualização pelo aparelho:** a atualização pelo Wi-Fi não falha mais no meio do download do firmware por falta de memória. Esta versão ainda precisa ser instalada pelo computador; as seguintes já chegam direto no aparelho.
+- **Atualização pelo aparelho:** a atualização pelo Wi-Fi não falha mais no meio do download do firmware por falta de memória. Esta versão ainda precisa ser instalada uma vez pelo cartão SD (**Configurações > Sistema > Atualização de firmware do cartão SD**); as seguintes já chegam direto no aparelho.
 
 ## [v1.6-fluidez20] - 2026-11-18
 
