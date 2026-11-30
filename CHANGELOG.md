@@ -6,6 +6,8 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez24] - 2026-11-30
+
 ### Changed
 
 - News: Home asks whether to open the latest edition or update now when an edition exists (`OptionSelectionActivity` gains `markCurrentOption` for action menus). Editions are one file per day (`Notícias YYYY-MM-DD.epub`); a same-day update replaces it. The story history (`NWH2`) keeps today's links apart from earlier days', so the rebuilt edition holds all of today's stories and "only new stories" leaves out just earlier days' ones (`NWH1` files load as earlier days). Saving an edition removes the other editions from the recent books, so the shelf shows one News book. Edition helpers move to `NewsStore` (`editionPaths`, `latestEditionPath`).

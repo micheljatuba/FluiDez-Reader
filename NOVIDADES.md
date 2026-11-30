@@ -4,6 +4,8 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+## [v1.6-fluidez24] - 2026-11-30
+
 - **Notícias sem baixar à toa:** ao tocar em **Notícias**, se já existe uma edição, o leitor pergunta se você quer abri-la (sem Wi-Fi) ou atualizar agora.
 - **Um livro de notícias por dia:** atualizar várias vezes no mesmo dia refaz a edição do dia, com todas as matérias de hoje, em vez de criar um livro novo a cada vez. Na estante fica só a edição mais recente; as dos dias anteriores continuam na pasta **Notícias**.
 
