@@ -9,6 +9,9 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 ### Added
 
 - News: a daily edition built on the device from RSS 2.0 and Atom feeds. The web portal's News page (`/news`, `GET`/`POST /api/news`, stored in `/.crosspoint/news.json`) lists up to 16 sources with suggestions, global and per-source topics, stories per source, summary length and editions to keep. Home shows News when sources exist; it reboots into the minimal network boot (`NetworkBootTarget::NEWS`), streams each feed through expat, and writes a stored-ZIP EPUB 3 (with NCX) to `/Notícias`, then opens it. Summaries keep whole paragraphs up to the chosen length and drop captions, "related" boxes, promo lines and "read more" links; Windows-1252 and ISO-8859-15 feeds are accepted. Library in `lib/NewsFeed` with host tests in `test/news_feed`.
+- News full text: a per-source "Full text from the site" option (`fullText` in `news.json`) downloads each story's web page and keeps the text of its `<p>` paragraphs, preferring `<article>`, then `<main>`, then the page. `news::ArticlePageExtractor` streams the page with bounded memory, skips scripts, menus, share bars, related boxes, embeds, captions and bylines, decodes Windows-1252 pages, and stops once the article closes or enough text is in (a 1.2 MB g1 page reads about 290 KB). Pages that fail or hold too little prose keep the feed text. Suggestions for BBC and Folha start with it on.
+- News "only new stories" (`onlyNew`, on by default): `/.crosspoint/news-history.bin` keeps the CRC-32 of the last 1024 story links (`news::StoryHistory`), and new editions leave those stories out while reading further down each feed. When nothing new remains, the device says so and opens the last edition. Two updates in the same minute no longer overwrite each other.
+- News on the Cover Grid Home: the tab bar is now built from a list, and shows News when sources exist.
 
 ### Fixed
 
