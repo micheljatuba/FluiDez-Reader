@@ -4,6 +4,9 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+- **Notícias sem baixar à toa:** ao tocar em **Notícias**, se já existe uma edição, o leitor pergunta se você quer abri-la (sem Wi-Fi) ou atualizar agora.
+- **Um livro de notícias por dia:** atualizar várias vezes no mesmo dia refaz a edição do dia, com todas as matérias de hoje, em vez de criar um livro novo a cada vez. Na estante fica só a edição mais recente; as dos dias anteriores continuam na pasta **Notícias**.
+
 ## [v1.6-fluidez23] - 2026-11-30
 
 - **Voltar nas Notícias:** cada matéria começa com o link **« Voltar às matérias**, e o botão **Voltar** do aparelho agora sobe um nível de cada vez: da matéria para o índice da fonte, do índice para a capa e só então para a tela Início. Antes, quem chegava à matéria virando páginas ou reabrindo a edição saía direto para o Início.
