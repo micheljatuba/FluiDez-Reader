@@ -51,6 +51,7 @@
 #include "LookedUpWordsActivity.h"
 #include "MappedInputManager.h"
 #include "NearbyBookPositionSyncActivity.h"
+#include "NewsStore.h"
 #include "PageWordGeometry.h"
 #include "ProgressMapper.h"
 #include "QrDisplayActivity.h"
@@ -3260,6 +3261,7 @@ void EpubReaderActivity::loop() {
       restoreSavedPosition();
       return;
     }
+    if (stepBackInNewsEdition()) return;
     activityManager.goHome();
     return;
   }
@@ -8276,6 +8278,30 @@ void EpubReaderActivity::restoreSavedPosition() {
   armReadingPaceWarmup("saved_position_restore");
   requestUpdate();
 }
+bool EpubReaderActivity::stepBackInNewsEdition() {
+  if (!epub || !section || currentSpineIndex <= 0 || !NewsStore::isEditionPath(epub->getPath())) return false;
+  // Each source chapter opens with its headline index; stories start at a1.
+  const auto firstStory = section->findAnchor("a1");
+  const bool inStories = firstStory && section->currentPage >= *firstStory;
+  pageLoadRetryCount = 0;
+  clearPendingManualPageTurns();
+  {
+    RenderLock lock(*this);
+    clearFootnotePreviewState();
+    pendingAnchor.clear();
+    if (inStories) {
+      section->currentPage = 0;
+    } else {
+      currentSpineIndex = 0;
+      nextPageNumber = 0;
+      section.reset();
+    }
+  }
+  armReadingPaceWarmup("news_back_navigation");
+  requestUpdate();
+  return true;
+}
+
 bool EpubReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, GfxRenderer& renderer) {
   auto epub = makeUniqueNoThrow<Epub>(filePath, "/.crosspoint");
   if (!epub) {

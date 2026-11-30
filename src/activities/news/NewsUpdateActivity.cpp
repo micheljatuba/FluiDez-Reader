@@ -41,7 +41,7 @@
 
 namespace {
 
-constexpr char NEWS_DIR[] = "/Notícias";
+constexpr const char* NEWS_DIR = NewsStore::EDITIONS_DIR;
 constexpr char EDITION_PREFIX[] = "Notícias ";
 constexpr char EDITION_SUFFIX[] = ".epub";
 constexpr char TEMP_EDITION[] = "/Notícias/.edição.tmp";
@@ -349,6 +349,7 @@ void NewsUpdateActivity::runUpdate() {
   info.unavailableLabel = tr(STR_NEWS_NOT_UPDATED);
   info.backToIndexLabel = tr(STR_NEWS_MORE_FROM_SOURCE);
   info.backToFrontLabel = tr(STR_NEWS_BACK_TO_FRONT);
+  info.storyBackLabel = tr(STR_NEWS_BACK_TO_STORIES);
   news::NewsEpubBuilder builder(zip, std::move(info));
   bool writeOk = builder.begin();
 

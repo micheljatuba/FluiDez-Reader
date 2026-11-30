@@ -76,6 +76,7 @@ class NewsEpubBuilder {
     std::string unavailableLabel;  // Front page heading over sources that failed.
     std::string backToIndexLabel;  // Link after each story to its source's index.
     std::string backToFrontLabel;  // Link to the front page.
+    std::string storyBackLabel;    // Link at the top of each story to its source index.
   };
 
   NewsEpubBuilder(StoredZipWriter& zip, Info info);

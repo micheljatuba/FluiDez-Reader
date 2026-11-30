@@ -33,6 +33,16 @@ class NewsStore : public PersistableStore<NewsStore> {
   static constexpr uint16_t MAX_SUMMARY_CHARS = 6000;
 
   static const char* getFilePath() { return "/.crosspoint/news.json"; }
+  // Folder that holds the News editions.
+  static constexpr const char* EDITIONS_DIR =
+      "/Not\xC3\xAD"
+      "cias";
+  // True for a book inside EDITIONS_DIR (the reader steps back through its
+  // indexes instead of leaving the book).
+  static bool isEditionPath(const std::string& path) {
+    const std::string prefix = std::string(EDITIONS_DIR) + "/";
+    return path.compare(0, prefix.size(), prefix) == 0;
+  }
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
   bool loadFromFile();

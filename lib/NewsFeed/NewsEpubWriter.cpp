@@ -196,11 +196,21 @@ std::string NewsEpubBuilder::chapterXhtml(const NewsSection& section, const size
   }
   for (size_t i = 0; i < section.articles.size(); ++i) {
     const auto& article = section.articles[i];
-    // Headlines are bold paragraphs: readers draw headings centered and large
-    // by default, which would fill half a page per story.
-    out += "<p class=\"headline\" id=\"";
-    out += articleAnchor(i);
-    out += "\"><b>";
+    // The story anchor starts its page, so a link back to the index placed on
+    // it is the first line the reader sees.
+    if (!info.storyBackLabel.empty()) {
+      out += "<p class=\"nav\" id=\"";
+      out += articleAnchor(i);
+      out += "\">";
+      appendLink(out, file, info.storyBackLabel);
+      out += "</p>\n<p class=\"headline\"><b>";
+    } else {
+      // Headlines are bold paragraphs: readers draw headings centered and
+      // large by default, which would fill half a page per story.
+      out += "<p class=\"headline\" id=\"";
+      out += articleAnchor(i);
+      out += "\"><b>";
+    }
     out += escapeXml(article.title);
     out += "</b></p>\n";
     if (!article.meta.empty()) {

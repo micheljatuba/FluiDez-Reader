@@ -221,7 +221,7 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
   });
   news::NewsEpubBuilder builder(
       zip, {"Notícias de 29/11/2026", "fluidez-news-20261129", "pt-BR", "29/11/2026", "2026-11-29T10:00:00Z", "Fontes",
-            "Indisponíveis", "Outras matérias", "Voltar à capa"});
+            "Indisponíveis", "Outras matérias", "Voltar à capa", "« Voltar"});
   ASSERT_TRUE(builder.begin());
   news::NewsSection section{"Jornal & Cia", {{"Título <1>", "29/11/2026", "a.com", {"Parágrafo um.", "Dois."}}}};
   ASSERT_TRUE(builder.addSection(section));
@@ -245,7 +245,10 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
   EXPECT_NE(out.find("<li><a href=\"chapter01.xhtml\">Jornal &amp; Cia</a> (1)</li>"), std::string::npos);
   EXPECT_NE(out.find("<ul class=\"index\">\n<li><a href=\"#a1\">T\xC3\xADtulo &lt;1&gt;</a></li>"), std::string::npos);
   EXPECT_NE(out.find("<content src=\"chapter01.xhtml#a1\"/>"), std::string::npos);
-  EXPECT_NE(out.find("<p class=\"headline\" id=\"a1\"><b>"), std::string::npos);
+  // The story anchor is the "back to the index" link at the top of the story.
+  EXPECT_NE(out.find("<p class=\"nav\" id=\"a1\"><a href=\"chapter01.xhtml\">\xC2\xAB Voltar</a></p>\n"
+                     "<p class=\"headline\"><b>"),
+            std::string::npos);
   EXPECT_NE(out.find("<p class=\"nav\"><a href=\"chapter01.xhtml\">Outras mat\xC3\xA9rias</a> \xC2\xB7 "
                      "<a href=\"front.xhtml\">Voltar \xC3\xA0 capa</a></p>"),
             std::string::npos);

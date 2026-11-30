@@ -502,6 +502,9 @@ class EpubReaderActivity final : public Activity {
   // Footnote navigation
   void navigateToHref(const std::string& href, bool savePosition = false, bool preferFootnotePreview = false);
   void restoreSavedPosition();
+  // News editions: Back from a story goes to its source index, from an index
+  // to the front page. Returns false when Back should leave the book.
+  bool stepBackInNewsEdition();
 
   BookLoadingFeedback openingFeedback;
   bool showOpeningFeedback() {
