@@ -2366,13 +2366,15 @@ void FluiDezWebServer::handlePostNews() {
     feed.name = obj["name"] | "";
     feed.url = obj["url"] | "";
     feed.keywords = obj["keywords"] | "";
+    feed.fullText = obj["fullText"] | false;
     if (!feed.url.empty()) feeds.push_back(std::move(feed));
   }
 
   const bool saved = NEWS_STORE.replace(std::move(feeds), doc["keywords"] | std::string(""),
                                         doc["articlesPerFeed"] | static_cast<int>(NewsStore::DEFAULT_ARTICLES_PER_FEED),
                                         doc["keepEditions"] | static_cast<int>(NewsStore::DEFAULT_KEEP_EDITIONS),
-                                        doc["summaryChars"] | static_cast<int>(NewsStore::DEFAULT_SUMMARY_CHARS));
+                                        doc["summaryChars"] | static_cast<int>(NewsStore::DEFAULT_SUMMARY_CHARS),
+                                        doc["onlyNew"] | true);
   NEWS_STORE.release();
   if (!saved) {
     server->send(500, "text/plain", "Could not save");

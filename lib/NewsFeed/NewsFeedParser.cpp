@@ -6,6 +6,8 @@
 #include <cstring>
 #include <utility>
 
+#include "NewsText.h"
+
 namespace news {
 namespace {
 
@@ -18,13 +20,6 @@ constexpr size_t MAX_DATE_BYTES = 64;
 constexpr size_t MAX_AUTHOR_BYTES = 160;
 constexpr size_t MAX_SUMMARY_BYTES = 12 * 1024;
 constexpr size_t MAX_CONTENT_BYTES = 24 * 1024;
-
-// Windows-1252 code points for bytes 0x80..0x9F (undefined bytes map to U+FFFD).
-constexpr uint16_t kCp1252High[32] = {
-    0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160,
-    0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD, 0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
-    0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178,
-};
 
 bool equalsIgnoreCase(const char* a, const char* b) {
   for (; *a && *b; ++a, ++b) {
@@ -117,7 +112,7 @@ int XMLCALL NewsFeedParser::onUnknownEncoding(void*, const XML_Char* name, XML_E
   if (!cp1252 && !latin9) return XML_STATUS_ERROR;
   for (int i = 0; i < 256; ++i) info->map[i] = i;
   if (cp1252) {
-    for (int i = 0; i < 32; ++i) info->map[0x80 + i] = kCp1252High[i];
+    for (int i = 0x80; i < 0xA0; ++i) info->map[i] = static_cast<int>(windows1252ToUnicode(static_cast<uint8_t>(i)));
   } else {
     info->map[0xA4] = 0x20AC;
     info->map[0xA6] = 0x0160;

@@ -11,6 +11,9 @@ struct NewsFeedConfig {
   std::string url;
   // Comma-separated topics for this feed; empty uses the global keywords.
   std::string keywords;
+  // Download each story's web page for its full text, for feeds that only
+  // publish a short preview.
+  bool fullText = false;
 };
 
 /**
@@ -59,11 +62,16 @@ class NewsStore : public PersistableStore<NewsStore> {
     ensureLoaded();
     return summaryChars;
   }
+  // Leave out stories that an earlier edition already had.
+  bool getOnlyNew() const {
+    ensureLoaded();
+    return onlyNew;
+  }
 
   // Replaces the whole configuration (from the web portal) and saves it.
   // Out-of-range numbers are clamped to the limits above.
   bool replace(std::vector<NewsFeedConfig> newFeeds, std::string newKeywords, int newArticlesPerFeed,
-               int newKeepEditions, int newSummaryChars);
+               int newKeepEditions, int newSummaryChars, bool newOnlyNew);
 
  private:
   NewsStore() = default;
@@ -74,6 +82,7 @@ class NewsStore : public PersistableStore<NewsStore> {
   uint8_t articlesPerFeed = DEFAULT_ARTICLES_PER_FEED;
   uint8_t keepEditions = DEFAULT_KEEP_EDITIONS;
   uint16_t summaryChars = DEFAULT_SUMMARY_CHARS;
+  bool onlyNew = true;
 };
 
 #define NEWS_STORE NewsStore::getInstance()

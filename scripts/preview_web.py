@@ -73,7 +73,8 @@ MOCK_API = {
     "/api/news": {"feeds": [
         {"name": "g1", "url": "https://g1.globo.com/rss/g1/"},
         {"name": "Tecnoblog", "url": "https://tecnoblog.net/feed/", "keywords": "android, linux"},
-    ], "keywords": "", "articlesPerFeed": 8, "keepEditions": 7, "summaryChars": 2400,
+        {"name": "BBC News Brasil", "url": "https://feeds.bbci.co.uk/portuguese/rss.xml", "fullText": True},
+    ], "keywords": "", "articlesPerFeed": 8, "keepEditions": 7, "summaryChars": 2400, "onlyNew": True,
         "maxFeeds": 16, "maxArticlesPerFeed": 30, "maxKeepEditions": 60,
         "minSummaryChars": 600, "maxSummaryChars": 6000},
     "/api/opds": [

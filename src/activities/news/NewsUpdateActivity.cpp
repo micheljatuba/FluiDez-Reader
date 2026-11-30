@@ -8,6 +8,8 @@
 #include <NewsArticleBuilder.h>
 #include <NewsEpubWriter.h>
 #include <NewsFeedParser.h>
+#include <NewsHistory.h>
+#include <NewsPageText.h>
 #include <NewsText.h>
 #include <WiFi.h>
 
@@ -42,6 +44,7 @@ constexpr char NEWS_DIR[] = "/Notícias";
 constexpr char EDITION_PREFIX[] = "Notícias ";
 constexpr char EDITION_SUFFIX[] = ".epub";
 constexpr char TEMP_EDITION[] = "/Notícias/.edição.tmp";
+constexpr char HISTORY_PATH[] = "/.crosspoint/news-history.bin";
 constexpr size_t WRITE_BUFFER_SIZE = 4096;
 
 // Buffers the small ZIP header writes into SD-card sized chunks.
@@ -116,6 +119,43 @@ bool isEditionName(const char* name) {
   const size_t suffix = sizeof(EDITION_SUFFIX) - 1;
   return length > prefix + suffix && strncmp(name, EDITION_PREFIX, prefix) == 0 &&
          strcmp(name + length - suffix, EDITION_SUFFIX) == 0;
+}
+
+void loadHistory(news::StoryHistory& history) {
+  HalFile file;
+  if (!Storage.openFileForRead("NEWS", HISTORY_PATH, file)) return;
+  const size_t size = file.fileSize();
+  if (size == 0 || size > 8 + news::StoryHistory::MAX_ENTRIES * 4) return;
+  std::string bytes(size, '\0');
+  if (file.read(reinterpret_cast<uint8_t*>(&bytes[0]), size) == static_cast<int>(size)) history.load(bytes);
+}
+
+void saveHistory(const news::StoryHistory& history) {
+  const std::string bytes = history.serialize();
+  HalFile file;
+  if (!Storage.openFileForWrite("NEWS", HISTORY_PATH, file) || file.write(bytes.data(), bytes.size()) != bytes.size()) {
+    LOG_ERR("NEWS", "Cannot save the story history");
+  }
+}
+
+size_t textLength(const std::vector<std::string>& paragraphs) {
+  size_t length = 0;
+  for (const auto& paragraph : paragraphs) length += paragraph.size();
+  return length;
+}
+
+// Newest edition in /Notícias; names carry the date, so the largest is newest.
+std::string latestEditionPath() {
+  std::string latest;
+  HalFile dir = Storage.open(NEWS_DIR);
+  if (!dir || !dir.isDirectory()) return latest;
+  char name[128];
+  for (auto file = dir.openNextFile(); file; file = dir.openNextFile()) {
+    if (file.isDirectory()) continue;
+    file.getName(name, sizeof(name));
+    if (isEditionName(name) && latest < name) latest = name;
+  }
+  return latest.empty() ? latest : std::string(NEWS_DIR) + "/" + latest;
 }
 
 // Keeps the newest editions. Names carry the date and time, so name order is
@@ -201,7 +241,53 @@ void NewsUpdateActivity::setProgress(const size_t index, const size_t count, con
   sourceIndex = index;
   sourceCount = count;
   sourceName = source;
+  storyIndex = 0;
+  storyCount = 0;
   requestUpdateAndWait();
+}
+
+void NewsUpdateActivity::setStoryProgress(const size_t index, const size_t count) {
+  storyIndex = index;
+  storyCount = count;
+  requestUpdateAndWait();
+}
+
+void NewsUpdateActivity::fetchFullText(news::NewsSection& section, const std::vector<std::string>& links,
+                                       const news::ArticleOptions& options) {
+  for (size_t i = 0; i < section.articles.size() && i < links.size(); ++i) {
+    if (links[i].empty()) continue;
+    setStoryProgress(i + 1, section.articles.size());
+
+    news::ArticlePageExtractor extractor(options.targetChars);
+    HttpDownloader::DownloadOptions download;
+    download.transport = HttpDownloader::Transport::WOLFSSL;
+    // Story pages are hundreds of KB; keep one TLS record buffer for the
+    // whole page instead of one allocation per record.
+    download.reserveFullRecord = true;
+    const std::string url = UrlUtils::ensureProtocol(links[i]);
+    const auto result = HttpDownloader::streamUrl(
+        url, [&extractor](const uint8_t* data, const size_t length) { return extractor.write(data, length); }, nullptr,
+        "", "", std::move(download));
+    // FILE_ERROR here means the extractor had enough text and stopped reading.
+    if (result != HttpDownloader::OK && result != HttpDownloader::FILE_ERROR) {
+      LOG_INF("NEWS", "Story page unavailable (%d): %s", static_cast<int>(result), UrlUtils::forLog(url).c_str());
+      continue;
+    }
+
+    auto& article = section.articles[i];
+    auto paragraphs = extractor.takeParagraphs();
+    if (!paragraphs.empty() && news::foldForMatch(paragraphs.front()) == news::foldForMatch(article.title)) {
+      paragraphs.erase(paragraphs.begin());
+    }
+    const size_t pageChars = textLength(paragraphs);
+    if (pageChars > textLength(article.paragraphs)) {
+      article.paragraphs = news::summarize(paragraphs, options.targetChars, options.maxChars);
+    }
+    LOG_INF("NEWS", "Story page: %u KB read, %u chars", static_cast<unsigned>(extractor.bytesSeen() / 1024),
+            static_cast<unsigned>(pageChars));
+  }
+  storyIndex = 0;
+  storyCount = 0;
 }
 
 void NewsUpdateActivity::runUpdate() {
@@ -268,7 +354,14 @@ void NewsUpdateActivity::runUpdate() {
   const size_t perFeed = NEWS_STORE.getArticlesPerFeed();
   const size_t target = NEWS_STORE.getSummaryChars();
   const auto globalKeywords = news::parseKeywords(NEWS_STORE.getKeywords());
+  const bool onlyNew = NEWS_STORE.getOnlyNew();
   std::vector<uint32_t> seenLinks;
+  // Every edition is recorded, so turning "only new stories" on later works
+  // from the next edition.
+  news::StoryHistory history;
+  loadHistory(history);
+  std::vector<uint32_t> editionLinks;
+  size_t skippedOld = 0;
 
   for (size_t i = 0; i < feeds.size() && writeOk; ++i) {
     const auto& feed = feeds[i];
@@ -280,12 +373,18 @@ void NewsUpdateActivity::runUpdate() {
     articleOptions.targetChars = target;
     articleOptions.maxChars = target + target / 2;
     news::NewsSection section;
+    std::vector<std::string> links;  // Story page of each article in section.
 
     news::NewsFeedParser parser([&](news::NewsItem& item) {
+      uint32_t hash = 0;
       if (!item.link.empty()) {
-        const uint32_t hash = news::StoredZipWriter::crc32(item.link);
+        hash = news::StoredZipWriter::crc32(item.link);
         if (std::find(seenLinks.begin(), seenLinks.end(), hash) != seenLinks.end()) return true;
         seenLinks.push_back(hash);
+        if (onlyNew && history.contains(hash)) {
+          ++skippedOld;
+          return true;
+        }
       }
 
       news::NewsArticle article;
@@ -297,6 +396,8 @@ void NewsUpdateActivity::runUpdate() {
         article.source = source;
       }
       section.articles.push_back(std::move(article));
+      if (!item.link.empty()) editionLinks.push_back(hash);
+      links.push_back(feed.fullText ? std::move(item.link) : std::string());
       return section.articles.size() < perFeed;
     });
 
@@ -328,6 +429,7 @@ void NewsUpdateActivity::runUpdate() {
                         ? joinParagraphs(news::htmlToParagraphs(parser.channelTitle()), " ")
                         : fallbackName;
     LOG_INF("NEWS", "%s: %u articles", section.title.c_str(), static_cast<unsigned>(section.articles.size()));
+    if (feed.fullText) fetchFullText(section, links, articleOptions);
     writeOk = builder.addSection(section);
   }
 
@@ -343,7 +445,11 @@ void NewsUpdateActivity::runUpdate() {
     if (!writeOk) LOG_ERR("NEWS", "Writing the edition failed");
     Storage.remove(TEMP_EDITION);
     building = false;
-    state = writeOk ? State::NoArticles : State::Failed;
+    if (!writeOk) {
+      state = State::Failed;
+    } else {
+      state = skippedOld > 0 ? State::NothingNew : State::NoArticles;
+    }
     requestUpdate();
     return;
   }
@@ -351,10 +457,18 @@ void NewsUpdateActivity::runUpdate() {
   char editionName[64];
   snprintf(editionName, sizeof(editionName), "%04u-%02u-%02u %02uh%02u", now.date.year, now.date.month, now.date.day,
            now.hour, now.minute);
-  const std::string path = std::string(NEWS_DIR) + "/" + EDITION_PREFIX + editionName + EDITION_SUFFIX;
+  std::string path = std::string(NEWS_DIR) + "/" + EDITION_PREFIX + editionName + EDITION_SUFFIX;
   if (Storage.exists(path.c_str())) {
-    clearBookCache(path);
-    Storage.remove(path.c_str());
+    // A second update in the same minute keeps the first edition: with "only
+    // new stories" it holds stories this one leaves out. The seconds keep the
+    // names in chronological order.
+    snprintf(editionName, sizeof(editionName), "%04u-%02u-%02u %02uh%02um%02u", now.date.year, now.date.month,
+             now.date.day, now.hour, now.minute, now.second);
+    path = std::string(NEWS_DIR) + "/" + EDITION_PREFIX + editionName + EDITION_SUFFIX;
+    if (Storage.exists(path.c_str())) {
+      clearBookCache(path);
+      Storage.remove(path.c_str());
+    }
   }
   if (!Storage.rename(TEMP_EDITION, path.c_str())) {
     LOG_ERR("NEWS", "Cannot rename the edition to %s", path.c_str());
@@ -365,7 +479,10 @@ void NewsUpdateActivity::runUpdate() {
     return;
   }
 
-  LOG_INF("NEWS", "Edition saved: %s (%u articles)", path.c_str(), static_cast<unsigned>(articles));
+  LOG_INF("NEWS", "Edition saved: %s (%u articles, %u already read left out)", path.c_str(),
+          static_cast<unsigned>(articles), static_cast<unsigned>(skippedOld));
+  history.add(editionLinks);
+  saveHistory(history);
   pruneOldEditions(NEWS_STORE.getKeepEditions(), path);
   openEdition(path);
 }
@@ -385,6 +502,15 @@ void NewsUpdateActivity::openEdition(const std::string& path) {
 #endif
 }
 
+void NewsUpdateActivity::openLatestEdition() {
+  const std::string path = latestEditionPath();
+  if (path.empty()) {
+    finish();
+    return;
+  }
+  openEdition(path);
+}
+
 void NewsUpdateActivity::loop() {
   if (state == State::WifiSelection) return;
 
@@ -401,6 +527,14 @@ void NewsUpdateActivity::loop() {
 
   int x = 0;
   int y = 0;
+  if (state == State::NothingNew) {
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      finish();
+    } else if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(x, y)) {
+      openLatestEdition();
+    }
+    return;
+  }
   if (mappedInput.wasPressed(MappedInputManager::Button::Back) ||
       mappedInput.wasPressed(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(x, y)) {
     finish();
@@ -435,6 +569,12 @@ void NewsUpdateActivity::render(RenderLock&&) {
         const std::string name =
             renderer.truncatedText(UI_10_FONT_ID, sourceName.c_str(), renderer.getScreenWidth() - 40);
         renderer.drawCenteredText(UI_10_FONT_ID, midY + 35, name.c_str());
+        if (storyCount > 0) {
+          char story[64];
+          snprintf(story, sizeof(story), tr(STR_NEWS_STORY_PROGRESS), static_cast<unsigned>(storyIndex),
+                   static_cast<unsigned>(storyCount));
+          renderer.drawCenteredText(UI_10_FONT_ID, midY + 65, story);
+        }
       }
       break;
     case State::NoFeeds:
@@ -445,6 +585,10 @@ void NewsUpdateActivity::render(RenderLock&&) {
       renderer.drawCenteredText(UI_12_FONT_ID, midY - 20, tr(STR_NEWS_NO_ARTICLES), true, EpdFontFamily::BOLD);
       renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, tr(STR_NEWS_NO_ARTICLES_HINT));
       break;
+    case State::NothingNew:
+      renderer.drawCenteredText(UI_12_FONT_ID, midY - 20, tr(STR_NEWS_NOTHING_NEW), true, EpdFontFamily::BOLD);
+      renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, tr(STR_NEWS_NOTHING_NEW_HINT));
+      break;
     case State::Failed:
       renderer.drawCenteredText(UI_12_FONT_ID, midY - 20, tr(STR_NEWS_SAVE_FAILED), true, EpdFontFamily::BOLD);
       renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, tr(STR_CHECK_SERIAL_OUTPUT));
@@ -452,7 +596,8 @@ void NewsUpdateActivity::render(RenderLock&&) {
   }
 
   if (state != State::Updating && state != State::WifiSelection) {
-    const auto labels = mappedInput.mapLabels(mappedInput.withBackArrow(tr(STR_BACK)), "", "", "");
+    const auto labels = mappedInput.mapLabels(mappedInput.withBackArrow(tr(STR_BACK)),
+                                              state == State::NothingNew ? tr(STR_OPEN) : "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   }
 

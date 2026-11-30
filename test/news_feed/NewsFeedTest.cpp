@@ -7,6 +7,8 @@
 #include "NewsArticleBuilder.h"
 #include "NewsEpubWriter.h"
 #include "NewsFeedParser.h"
+#include "NewsHistory.h"
+#include "NewsPageText.h"
 #include "NewsText.h"
 
 using news::NewsFeedParser;
@@ -242,4 +244,130 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
   EXPECT_EQ(out.find("chapter01.xhtml#a1"), std::string::npos);
   EXPECT_NE(out.find("<p class=\"headline\" id=\"a1\"><b>"), std::string::npos);
   EXPECT_EQ(out.find("chapter02.xhtml"), std::string::npos);
+}
+
+namespace {
+
+std::vector<std::string> extractPage(const std::string& html, size_t wanted = 2400, size_t chunk = 13,
+                                     size_t* bytesSeen = nullptr) {
+  news::ArticlePageExtractor extractor(wanted);
+  for (size_t pos = 0; pos < html.size(); pos += chunk) {
+    const size_t n = std::min(chunk, html.size() - pos);
+    if (!extractor.write(reinterpret_cast<const uint8_t*>(html.data() + pos), n)) break;
+  }
+  if (bytesSeen) *bytesSeen = extractor.bytesSeen();
+  return extractor.takeParagraphs();
+}
+
+const std::string kStoryP1 =
+    "O governo anunciou nesta segunda-feira um novo pacote de medidas para a economia do país.";
+const std::string kStoryP2 =
+    "Segundo o ministro, as mudanças passam a valer no início do próximo ano e atingem milhões de pessoas.";
+const std::string kStoryP3 =
+    "Economistas ouvidos pela reportagem avaliam que o efeito sobre a inflação deve ser pequeno no curto prazo.";
+const std::string kStoryP4 =
+    "A oposição criticou a proposta e prometeu apresentar emendas durante a votação no Congresso Nacional.";
+const std::string kStoryP5 =
+    "O texto ainda precisa ser aprovado pelas duas casas antes de seguir para a sanção do presidente.";
+
+std::string storyBody() {
+  return "<p>" + kStoryP1 + "</p><p>" + kStoryP2 + "</p><p>" + kStoryP3 + "</p><p>" + kStoryP4 + "</p><p>" + kStoryP5 +
+         "</p>";
+}
+
+}  // namespace
+
+TEST(NewsPage, KeepsArticleTextAndSkipsPageFurniture) {
+  const std::string html =
+      "<!DOCTYPE html><html><head><title>x</title><script>var a = '<p>not text</p>';</script>"
+      "<style>p{color:red}</style></head><body>"
+      "<nav class=\"menu\"><p>Menu principal com links para todas as editorias do site</p></nav>"
+      "<!-- <p>comentario escondido que nao deve aparecer no texto</p> -->"
+      "<main><article class=\"story wp-embed-responsive\"><header><h1>Titulo</h1>"
+      "<p>Subtitulo da materia que fica no cabecalho e nao entra no texto</p></header>"
+      "<p>Governo anuncia pacote</p>" +
+      storyBody() +
+      "<figure><img src=\"a.jpg\"><p>Legenda longa da foto que mostra o ministro durante o anuncio</p></figure>"
+      "<p>Ministro durante o anúncio em Brasília. — Foto: Agência Brasil</p>"
+      "<div class=\"related-news\"><p>Leia tambem esta outra materia muito interessante sobre economia</p></div>"
+      "<blockquote class=\"twitter-tweet\"><p>Um tweet incorporado com opiniao de alguem sobre o tema</p></blockquote>"
+      "<p class=\"preferred-source__text\">Adicione o site como fonte preferida no buscador da internet</p>"
+      "</article></main><footer><p>Todos os direitos reservados a empresa jornalistica desde sempre</p></footer>"
+      "</body></html>";
+  for (const size_t chunk : {size_t{1}, size_t{7}, size_t{4096}}) {
+    const auto paragraphs = extractPage(html, 2400, chunk);
+    ASSERT_EQ(paragraphs.size(), 5u) << "chunk " << chunk;
+    EXPECT_EQ(paragraphs[0], kStoryP1);
+    EXPECT_EQ(paragraphs[4], kStoryP5);
+  }
+}
+
+TEST(NewsPage, StopsOnceTheArticleEnds) {
+  const std::string html = "<body><article>" + storyBody() + "</article>" + std::string(200000, ' ') +
+                           "<p>Texto depois do artigo que nao deve ser lido pelo aparelho nunca</p></body>";
+  size_t seen = 0;
+  const auto paragraphs = extractPage(html, 2400, 1024, &seen);
+  EXPECT_EQ(paragraphs.size(), 5u);
+  EXPECT_LT(seen, 4096u);
+}
+
+TEST(NewsPage, FallsBackToMainOrPageAndRejectsThinPages) {
+  // No <article>: paragraphs inside <main> are used; an unclosed menu box
+  // before <main> does not hide it.
+  const std::string withMain = "<body><div class=\"navigation\"><div><p>Menu</p></div><main>" + storyBody() +
+                               "</main><p>Rodape da pagina com texto longo o bastante para contar</p></body>";
+  const auto mainText = extractPage(withMain);
+  ASSERT_EQ(mainText.size(), 5u);
+  EXPECT_EQ(mainText[0], kStoryP1);
+
+  // A script-rendered page has no prose at all.
+  EXPECT_TRUE(extractPage("<html><body><div id=\"root\"></div><script>render()</script></body></html>").empty());
+  // Too little text to be a story.
+  EXPECT_TRUE(extractPage("<article><p>" + kStoryP1 + "</p></article>").empty());
+}
+
+TEST(NewsPage, DecodesEntitiesAndWindows1252Pages) {
+  const std::string html = std::string("<meta charset=\"windows-1252\"><article><p>Educa\xE7\xE3o &amp; sa\xFA") +
+                           "de: o \x93plano\x94 come\xE7" + "a hoje em todo o pa\xEDs, diz o governo.</p>" +
+                           storyBody() + "</article>";
+  const auto paragraphs = extractPage(html);
+  ASSERT_FALSE(paragraphs.empty());
+  EXPECT_EQ(paragraphs[0],
+            "Educação & saúde: o \xE2\x80\x9Cplano\xE2\x80\x9D começa hoje em todo o país, diz o governo.");
+}
+
+TEST(NewsPage, StopsAtTheWantedLength) {
+  std::string html = "<article>";
+  for (int i = 0; i < 400; ++i) html += "<p>" + kStoryP2 + "</p>";
+  html += "</article>";
+  size_t seen = 0;
+  const auto paragraphs = extractPage(html, 1200, 512, &seen);
+  EXPECT_LT(seen, html.size());
+  size_t chars = 0;
+  for (const auto& p : paragraphs) chars += p.size();
+  EXPECT_GE(chars, 1200u);
+}
+
+TEST(NewsHistory, RoundTripsAndDropsOldestEntries) {
+  news::StoryHistory history;
+  history.add({1, 2, 3, 2});
+  EXPECT_EQ(history.size(), 3u);
+  news::StoryHistory loaded;
+  loaded.load(history.serialize());
+  EXPECT_TRUE(loaded.contains(1));
+  EXPECT_TRUE(loaded.contains(3));
+  EXPECT_FALSE(loaded.contains(4));
+
+  std::vector<uint32_t> many;
+  for (uint32_t i = 100; i < 100 + news::StoryHistory::MAX_ENTRIES; ++i) many.push_back(i);
+  loaded.add(many);
+  EXPECT_EQ(loaded.size(), news::StoryHistory::MAX_ENTRIES);
+  EXPECT_FALSE(loaded.contains(1));
+  EXPECT_TRUE(loaded.contains(100));
+
+  news::StoryHistory damaged;
+  damaged.load("NWH1\x05");
+  EXPECT_EQ(damaged.size(), 0u);
+  damaged.load(std::string("XXXX\x01\x00\x01\x02\x03\x04", 10));
+  EXPECT_EQ(damaged.size(), 0u);
 }

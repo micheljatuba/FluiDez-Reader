@@ -27,11 +27,13 @@ void NewsStore::toJson(JsonDocument& doc) const {
     obj["name"] = feed.name;
     obj["url"] = feed.url;
     if (!feed.keywords.empty()) obj["keywords"] = feed.keywords;
+    if (feed.fullText) obj["fullText"] = true;
   }
   doc["keywords"] = keywords;
   doc["articlesPerFeed"] = articlesPerFeed;
   doc["keepEditions"] = keepEditions;
   doc["summaryChars"] = summaryChars;
+  doc["onlyNew"] = onlyNew;
 }
 
 bool NewsStore::fromJson(JsonVariantConst doc) {
@@ -44,12 +46,14 @@ bool NewsStore::fromJson(JsonVariantConst doc) {
     feed.name = obj["name"] | "";
     feed.url = obj["url"] | "";
     feed.keywords = obj["keywords"] | "";
+    feed.fullText = obj["fullText"] | false;
     if (!feed.url.empty()) feeds.push_back(std::move(feed));
   }
   keywords = doc["keywords"] | "";
   articlesPerFeed = clampArticles(doc["articlesPerFeed"] | static_cast<int>(DEFAULT_ARTICLES_PER_FEED));
   keepEditions = clampEditions(doc["keepEditions"] | static_cast<int>(DEFAULT_KEEP_EDITIONS));
   summaryChars = clampSummary(doc["summaryChars"] | static_cast<int>(DEFAULT_SUMMARY_CHARS));
+  onlyNew = doc["onlyNew"] | true;
   return true;
 }
 
@@ -59,6 +63,7 @@ bool NewsStore::loadFromFile() {
   articlesPerFeed = DEFAULT_ARTICLES_PER_FEED;
   keepEditions = DEFAULT_KEEP_EDITIONS;
   summaryChars = DEFAULT_SUMMARY_CHARS;
+  onlyNew = true;
   return PersistableStore<NewsStore>::loadFromFile();
 }
 
@@ -69,7 +74,7 @@ void NewsStore::release() {
 }
 
 bool NewsStore::replace(std::vector<NewsFeedConfig> newFeeds, std::string newKeywords, const int newArticlesPerFeed,
-                        const int newKeepEditions, const int newSummaryChars) {
+                        const int newKeepEditions, const int newSummaryChars, const bool newOnlyNew) {
   ensureLoaded();
   if (newFeeds.size() > MAX_FEEDS) newFeeds.resize(MAX_FEEDS);
   newFeeds.erase(
@@ -80,5 +85,6 @@ bool NewsStore::replace(std::vector<NewsFeedConfig> newFeeds, std::string newKey
   articlesPerFeed = clampArticles(newArticlesPerFeed);
   keepEditions = clampEditions(newKeepEditions);
   summaryChars = clampSummary(newSummaryChars);
+  onlyNew = newOnlyNew;
   return saveToFile();
 }

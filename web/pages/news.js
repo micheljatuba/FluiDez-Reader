@@ -18,7 +18,11 @@ const I18N = {
       "Separate topics with commas. Only stories that mention at least one of them are kept. Leave empty to keep everything. Accents and capital letters do not matter.",
     topicsPlaceholder: "economy, technology, football",
     feedTopicsPlaceholder: "Topics for this source only (optional)",
+    fullText: "Full text from the site",
+    fullTextHelp: "For sources whose feed only has a preview. Slower: the device opens each story's page.",
     editionTitle: "Edition",
+    onlyNew: "Only new stories",
+    onlyNewHelp: "Leave out stories that earlier editions already had.",
     perFeed: "Stories per source",
     summaryLength: "Summary length",
     summaryShort: "Short (about 1 paragraph)",
@@ -27,7 +31,7 @@ const I18N = {
     summaryFull: "Very long (almost the whole text the site publishes)",
     keep: "Editions to keep",
     summaryNote:
-      "Summaries use the text the site publishes in its feed. Some sites only publish a short preview, so their stories stay short.",
+      "Summaries use the text the site publishes in its feed. When a feed only has a short preview, turn on \"Full text from the site\" for that source.",
     save: "Save",
     saving: "Saving...",
     saved: "Saved. Open News on the device to download today's edition.",
@@ -56,7 +60,11 @@ const I18N = {
       "Separe os assuntos com vírgulas. Só ficam as matérias que citam pelo menos um deles. Deixe vazio para receber tudo. Acentos e maiúsculas não fazem diferença.",
     topicsPlaceholder: "economia, tecnologia, futebol",
     feedTopicsPlaceholder: "Assuntos só desta fonte (opcional)",
+    fullText: "Texto completo do site",
+    fullTextHelp: "Para fontes cujo feed traz só uma prévia. Mais lento: o aparelho abre a página de cada matéria.",
     editionTitle: "Edição",
+    onlyNew: "Só matérias novas",
+    onlyNewHelp: "Deixa de fora as matérias que já vieram em edições anteriores.",
     perFeed: "Matérias por fonte",
     summaryLength: "Tamanho do resumo",
     summaryShort: "Curto (cerca de 1 parágrafo)",
@@ -65,7 +73,7 @@ const I18N = {
     summaryFull: "Bem longo (quase todo o texto que o site publica)",
     keep: "Edições guardadas",
     summaryNote:
-      "Os resumos usam o texto que o site publica no feed. Alguns sites publicam só uma prévia curta, então as matérias deles ficam curtas.",
+      "Os resumos usam o texto que o site publica no feed. Quando o feed traz só uma prévia curta, ligue \"Texto completo do site\" nessa fonte.",
     save: "Salvar",
     saving: "Salvando...",
     saved: "Salvo. Abra Notícias no aparelho para baixar a edição de hoje.",
@@ -89,8 +97,8 @@ const t = (key, vars) => {
 // Feeds checked to work with the device (RSS 2.0 or Atom over HTTPS).
 const SUGGESTIONS = [
   { name: "g1", url: "https://g1.globo.com/rss/g1/" },
-  { name: "Folha de S.Paulo", url: "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml" },
-  { name: "BBC News Brasil", url: "https://feeds.bbci.co.uk/portuguese/rss.xml" },
+  { name: "Folha de S.Paulo", url: "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", fullText: true },
+  { name: "BBC News Brasil", url: "https://feeds.bbci.co.uk/portuguese/rss.xml", fullText: true },
   { name: "Agência Brasil", url: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml" },
   { name: "CNN Brasil", url: "https://www.cnnbrasil.com.br/feed/" },
   { name: "Nexo Jornal", url: "https://www.nexojornal.com.br/rss.xml" },
@@ -98,7 +106,7 @@ const SUGGESTIONS = [
   { name: "Olhar Digital", url: "https://olhardigital.com.br/feed/" },
   { name: "Canaltech", url: "https://canaltech.com.br/rss/" },
   { name: "Público", url: "https://feeds.feedburner.com/PublicoRSS" },
-  { name: "BBC News (World)", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  { name: "BBC News (World)", url: "https://feeds.bbci.co.uk/news/world/rss.xml", fullText: true },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -169,7 +177,18 @@ function renderFeeds() {
     input.addEventListener("input", () => (feed.keywords = input.value));
     topics.append(input);
 
-    row.append(name, buttons, url, topics);
+    const full = document.createElement("label");
+    full.className = "feed-full";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = !!feed.fullText;
+    check.addEventListener("change", () => (feed.fullText = check.checked));
+    const fullLabel = document.createElement("span");
+    fullLabel.textContent = t("fullText");
+    full.title = t("fullTextHelp");
+    full.append(check, fullLabel);
+
+    row.append(name, buttons, url, topics, full);
     list.append(row);
   });
 }
@@ -181,7 +200,7 @@ function move(index, delta) {
   renderFeeds();
 }
 
-function addFeed(name, url) {
+function addFeed(name, url, fullText) {
   url = url.trim();
   if (!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)) {
     setStatus(t("badUrl"), "error");
@@ -195,7 +214,7 @@ function addFeed(name, url) {
     setStatus(t("limit", { max: state.maxFeeds }), "error");
     return false;
   }
-  state.feeds.push({ name: name.trim(), url, keywords: "" });
+  state.feeds.push({ name: name.trim(), url, keywords: "", fullText: !!fullText });
   setStatus("");
   renderFeeds();
   renderSuggestions();
@@ -207,7 +226,7 @@ function renderSuggestions() {
   list.replaceChildren();
   for (const suggestion of SUGGESTIONS) {
     if (state.feeds.some((feed) => sameUrl(feed.url, suggestion.url))) continue;
-    list.append(button("+ " + suggestion.name, () => addFeed(suggestion.name, suggestion.url)));
+    list.append(button("+ " + suggestion.name, () => addFeed(suggestion.name, suggestion.url, suggestion.fullText)));
   }
 }
 
@@ -228,6 +247,7 @@ async function load() {
       name: feed.name || "",
       url: feed.url || "",
       keywords: feed.keywords || "",
+      fullText: !!feed.fullText,
     }));
     state.maxFeeds = data.maxFeeds || 16;
     $("keywords").value = data.keywords || "";
@@ -236,6 +256,7 @@ async function load() {
     $("keepEditions").value = data.keepEditions || 7;
     $("keepEditions").max = data.maxKeepEditions || 60;
     closestOption($("summaryChars"), data.summaryChars || 2400);
+    $("onlyNew").checked = data.onlyNew !== false;
   } catch (e) {
     setStatus(t("loadFailed"), "error");
   }
@@ -257,11 +278,17 @@ async function save() {
     $("addForm").reset();
   }
   const body = {
-    feeds: state.feeds.map((feed) => ({ name: feed.name, url: feed.url, keywords: (feed.keywords || "").trim() })),
+    feeds: state.feeds.map((feed) => ({
+      name: feed.name,
+      url: feed.url,
+      keywords: (feed.keywords || "").trim(),
+      fullText: !!feed.fullText,
+    })),
     keywords: $("keywords").value.trim(),
     articlesPerFeed: clampNumber($("articlesPerFeed"), 8),
     keepEditions: clampNumber($("keepEditions"), 7),
     summaryChars: Number($("summaryChars").value),
+    onlyNew: $("onlyNew").checked,
   };
   $("saveBtn").disabled = true;
   setStatus(t("saving"));

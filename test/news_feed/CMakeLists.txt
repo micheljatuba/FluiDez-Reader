@@ -6,6 +6,8 @@ add_executable(NewsFeedTest
   ${REPO_ROOT}/lib/NewsFeed/NewsFeedParser.cpp
   ${REPO_ROOT}/lib/NewsFeed/NewsEpubWriter.cpp
   ${REPO_ROOT}/lib/NewsFeed/NewsArticleBuilder.cpp
+  ${REPO_ROOT}/lib/NewsFeed/NewsHistory.cpp
+  ${REPO_ROOT}/lib/NewsFeed/NewsPageText.cpp
 )
 
 target_include_directories(NewsFeedTest PRIVATE

@@ -342,6 +342,16 @@ std::string formatDate(int day, int month, int year, int hour, int minute, bool 
 
 }  // namespace
 
+uint32_t windows1252ToUnicode(const uint8_t byte) {
+  // Code points for bytes 0x80..0x9F; undefined bytes map to U+FFFD.
+  static constexpr uint16_t kHigh[32] = {
+      0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160,
+      0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD, 0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
+      0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178,
+  };
+  return byte >= 0x80 && byte < 0xA0 ? kHigh[byte - 0x80] : byte;
+}
+
 void appendUtf8(std::string& out, const uint32_t cp) {
   if (cp < 0x80) {
     out.push_back(static_cast<char>(cp));

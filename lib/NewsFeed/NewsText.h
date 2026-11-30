@@ -44,4 +44,7 @@ std::string escapeXml(std::string_view text);
 
 void appendUtf8(std::string& out, uint32_t codepoint);
 
+// Unicode code point of a Windows-1252 byte (a superset of Latin-1).
+uint32_t windows1252ToUnicode(uint8_t byte);
+
 }  // namespace news
