@@ -62,7 +62,9 @@ textarea { resize: vertical; }
 
 .suggestions { margin-top: 14px; }
 .suggestions summary { cursor: pointer; color: var(--accent-color); font-weight: 500; }
-.suggestion-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.suggestion-list { margin-top: 6px; }
+.suggestion-group { color: var(--label-color); font-size: 0.88em; font-weight: 600; margin: 12px 0 6px; }
+.suggestion-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .control { display: block; margin-bottom: 12px; max-width: 420px; }
 .actions { display: flex; align-items: center; gap: 14px; margin: 18px 0; flex-wrap: wrap; }

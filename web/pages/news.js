@@ -13,6 +13,11 @@ const I18N = {
     feedUrl: "Feed address (RSS or Atom)",
     add: "Add",
     suggestionsTitle: "Suggestions",
+    groupGeneral: "General news",
+    groupTech: "Technology",
+    groupAi: "Artificial intelligence",
+    groupSecurity: "Security",
+    groupAzure: "Azure and Microsoft cloud",
     topicsTitle: "Topics",
     topicsHelp:
       "Separate topics with commas. Only stories that mention at least one of them are kept. Leave empty to keep everything. Accents and capital letters do not matter.",
@@ -55,6 +60,11 @@ const I18N = {
     feedUrl: "Endereço do feed (RSS ou Atom)",
     add: "Adicionar",
     suggestionsTitle: "Sugestões",
+    groupGeneral: "Notícias gerais",
+    groupTech: "Tecnologia",
+    groupAi: "Inteligência artificial",
+    groupSecurity: "Segurança",
+    groupAzure: "Azure e nuvem Microsoft",
     topicsTitle: "Assuntos",
     topicsHelp:
       "Separe os assuntos com vírgulas. Só ficam as matérias que citam pelo menos um deles. Deixe vazio para receber tudo. Acentos e maiúsculas não fazem diferença.",
@@ -94,19 +104,54 @@ const t = (key, vars) => {
   return text;
 };
 
-// Feeds checked to work with the device (RSS 2.0 or Atom over HTTPS).
+// Feeds checked with the device's parser and user agent (RSS 2.0 or Atom over
+// HTTPS). fullText is on where the feed only has a preview but the story page
+// yields the full text.
+const SUGGESTION_GROUPS = ["groupGeneral", "groupTech", "groupAi", "groupSecurity", "groupAzure"];
 const SUGGESTIONS = [
-  { name: "g1", url: "https://g1.globo.com/rss/g1/" },
-  { name: "Folha de S.Paulo", url: "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", fullText: true },
-  { name: "BBC News Brasil", url: "https://feeds.bbci.co.uk/portuguese/rss.xml", fullText: true },
-  { name: "Agência Brasil", url: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml" },
-  { name: "CNN Brasil", url: "https://www.cnnbrasil.com.br/feed/" },
-  { name: "Nexo Jornal", url: "https://www.nexojornal.com.br/rss.xml" },
-  { name: "Tecnoblog", url: "https://tecnoblog.net/feed/" },
-  { name: "Olhar Digital", url: "https://olhardigital.com.br/feed/" },
-  { name: "Canaltech", url: "https://canaltech.com.br/rss/" },
-  { name: "Público", url: "https://feeds.feedburner.com/PublicoRSS" },
-  { name: "BBC News (World)", url: "https://feeds.bbci.co.uk/news/world/rss.xml", fullText: true },
+  { group: "groupGeneral", name: "g1", url: "https://g1.globo.com/rss/g1/" },
+  { group: "groupGeneral", name: "Folha de S.Paulo", url: "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", fullText: true },
+  { group: "groupGeneral", name: "BBC News Brasil", url: "https://feeds.bbci.co.uk/portuguese/rss.xml", fullText: true },
+  { group: "groupGeneral", name: "Agência Brasil", url: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml" },
+  { group: "groupGeneral", name: "CNN Brasil", url: "https://www.cnnbrasil.com.br/feed/" },
+  { group: "groupGeneral", name: "Nexo Jornal", url: "https://www.nexojornal.com.br/rss.xml" },
+  { group: "groupGeneral", name: "Público", url: "https://feeds.feedburner.com/PublicoRSS" },
+  { group: "groupGeneral", name: "BBC News (World)", url: "https://feeds.bbci.co.uk/news/world/rss.xml", fullText: true },
+  { group: "groupTech", name: "Tecnoblog", url: "https://tecnoblog.net/feed/" },
+  { group: "groupTech", name: "Olhar Digital", url: "https://olhardigital.com.br/feed/" },
+  { group: "groupTech", name: "Canaltech", url: "https://canaltech.com.br/rss/" },
+  { group: "groupAi", name: "OpenAI", url: "https://openai.com/news/rss.xml", fullText: true },
+  { group: "groupAi", name: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", fullText: true },
+  { group: "groupAi", name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", fullText: true },
+  { group: "groupAi", name: "MIT Technology Review (IA)", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed" },
+  { group: "groupAi", name: "The Verge (IA)", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", fullText: true },
+  { group: "groupAi", name: "TechCrunch (IA)", url: "https://techcrunch.com/category/artificial-intelligence/feed/", fullText: true },
+  { group: "groupAi", name: "Ars Technica (IA)", url: "https://arstechnica.com/ai/feed/" },
+  { group: "groupAi", name: "IEEE Spectrum (IA)", url: "https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss" },
+  { group: "groupAi", name: "NVIDIA Blog", url: "https://blogs.nvidia.com/feed/" },
+  { group: "groupAi", name: "AWS Machine Learning", url: "https://aws.amazon.com/blogs/machine-learning/feed/" },
+  { group: "groupAi", name: "Import AI", url: "https://importai.substack.com/feed" },
+  { group: "groupAi", name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", fullText: true },
+  { group: "groupSecurity", name: "Krebs on Security", url: "https://krebsonsecurity.com/feed/" },
+  { group: "groupSecurity", name: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/", fullText: true },
+  { group: "groupSecurity", name: "The Hacker News", url: "https://feeds.feedburner.com/TheHackersNews" },
+  { group: "groupSecurity", name: "SecurityWeek", url: "https://www.securityweek.com/feed/", fullText: true },
+  { group: "groupSecurity", name: "The Record", url: "https://therecord.media/feed", fullText: true },
+  { group: "groupSecurity", name: "Schneier on Security", url: "https://www.schneier.com/feed/atom/", fullText: true },
+  { group: "groupSecurity", name: "Help Net Security", url: "https://www.helpnetsecurity.com/feed/", fullText: true },
+  { group: "groupSecurity", name: "Unit 42 (Palo Alto)", url: "https://unit42.paloaltonetworks.com/feed/", fullText: true },
+  { group: "groupSecurity", name: "Microsoft Security Blog", url: "https://www.microsoft.com/en-us/security/blog/feed/" },
+  { group: "groupSecurity", name: "CISO Advisor", url: "https://www.cisoadvisor.com.br/feed/", fullText: true },
+  { group: "groupAzure", name: "Azure Blog", url: "https://azure.microsoft.com/en-us/blog/feed/" },
+  { group: "groupAzure", name: "Azure Updates", url: "https://www.microsoft.com/releasecommunications/api/v2/azure/rss" },
+  { group: "groupAzure", name: "Azure Architecture Blog", url: "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=AzureArchitectureBlog" },
+  { group: "groupAzure", name: "Azure Infrastructure Blog", url: "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=AzureInfrastructureBlog" },
+  { group: "groupAzure", name: "Microsoft Foundry Blog", url: "https://devblogs.microsoft.com/foundry/feed/" },
+  { group: "groupAzure", name: "Azure SDK Blog", url: "https://devblogs.microsoft.com/azure-sdk/feed/" },
+  { group: "groupAzure", name: "Azure Cosmos DB Blog", url: "https://devblogs.microsoft.com/cosmosdb/feed/" },
+  { group: "groupAzure", name: "Microsoft DevBlogs", url: "https://devblogs.microsoft.com/feed/" },
+  { group: "groupAzure", name: "Azure Weekly", url: "https://azureweekly.info/rss.xml" },
+  { group: "groupAzure", name: "Thomas Maurer", url: "https://www.thomasmaurer.ch/feed/", fullText: true },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -224,9 +269,18 @@ function addFeed(name, url, fullText) {
 function renderSuggestions() {
   const list = $("suggestionList");
   list.replaceChildren();
-  for (const suggestion of SUGGESTIONS) {
-    if (state.feeds.some((feed) => sameUrl(feed.url, suggestion.url))) continue;
-    list.append(button("+ " + suggestion.name, () => addFeed(suggestion.name, suggestion.url, suggestion.fullText)));
+  for (const group of SUGGESTION_GROUPS) {
+    const available = SUGGESTIONS.filter(
+      (s) => s.group === group && !state.feeds.some((feed) => sameUrl(feed.url, s.url))
+    );
+    if (available.length === 0) continue;
+    const title = document.createElement("div");
+    title.className = "suggestion-group";
+    title.textContent = t(group);
+    const buttons = document.createElement("div");
+    buttons.className = "suggestion-buttons";
+    for (const s of available) buttons.append(button("+ " + s.name, () => addFeed(s.name, s.url, s.fullText)));
+    list.append(title, buttons);
   }
 }
 

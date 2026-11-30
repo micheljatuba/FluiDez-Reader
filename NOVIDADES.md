@@ -4,6 +4,8 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+- **Notícias, mais sugestões:** a página **Notícias** do portal agora sugere mais de 40 fontes, agrupadas em notícias gerais, tecnologia, inteligência artificial (OpenAI, Google DeepMind, Hugging Face, MIT Technology Review, The Verge e outras), segurança (Krebs on Security, BleepingComputer, The Hacker News, SecurityWeek, Schneier, CISO Advisor e outras) e Azure (Azure Blog, Azure Updates, blogs de arquitetura e infraestrutura, Foundry e outros). Todas foram testadas com o leitor, e as que só trazem prévia no feed já vêm com **Texto completo do site** ligado.
+
 ## [v1.6-fluidez21] - 2026-11-30
 
 - **Notícias:** o FluiDez monta um jornal do dia com os sites que você escolher. Na nova página **Notícias** do portal web, adicione os feeds (RSS ou Atom) ou escolha entre as sugestões, como g1, Folha, BBC News Brasil, Agência Brasil, Nexo, Tecnoblog e Público. Ao tocar em **Notícias** na tela inicial, o leitor se conecta ao Wi-Fi, baixa as matérias e abre um livro com a edição de hoje:

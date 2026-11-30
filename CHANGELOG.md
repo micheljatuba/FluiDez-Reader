@@ -6,6 +6,10 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+### Changed
+
+- News portal suggestions grow to 44 sources in five groups (general news, technology, AI, security, Azure). Each was fetched with the device user agent and parsed with `lib/NewsFeed`; `fullText` is preset where the feed carries only a preview and the story page yields the text. Feeds that are gone (Anthropic, CISA, Microsoft AI), rate-limited (VentureBeat), unparsed (MSRC, Google Threat Intelligence) or preview-only with blocked pages (Dark Reading) are left out.
+
 ## [v1.6-fluidez21] - 2026-11-30
 
 ### Added

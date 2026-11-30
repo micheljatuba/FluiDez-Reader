@@ -40,7 +40,7 @@ Escolha os sites que você acompanha e o leitor monta um jornal do dia em forma 
   </tr>
 </table>
 
-- **Fontes à sua escolha:** na página **Notícias** do portal web (`http://fluidez.local/news`), adicione até 16 feeds RSS ou Atom ou escolha entre as sugestões, como g1, Folha, BBC News Brasil, Agência Brasil, Nexo, Tecnoblog e Público.
+- **Fontes à sua escolha:** na página **Notícias** do portal web (`http://fluidez.local/news`), adicione até 16 feeds RSS ou Atom ou escolha entre mais de 40 sugestões testadas no aparelho, agrupadas em notícias gerais (g1, Folha, BBC News Brasil), tecnologia, inteligência artificial (OpenAI, Google DeepMind, MIT Technology Review), segurança (Krebs on Security, BleepingComputer, The Hacker News) e Azure (Azure Blog, Azure Updates, Azure Architecture Blog).
 - **Um toque para atualizar:** toque em **Notícias** na tela *Início*. O leitor se conecta ao Wi-Fi, baixa as matérias e abre a edição de hoje, com sumário por fonte.
 - **Texto completo do site:** quando o feed de uma fonte traz só uma prévia, ligue essa opção nela e o leitor abre a página de cada matéria para pegar o texto inteiro, deixando de fora menus, legendas, tweets e "leia também".
 - **Só matérias novas:** cada edição traz apenas o que ainda não apareceu nas anteriores. Se não houver nada novo, o leitor avisa e abre a última edição.
