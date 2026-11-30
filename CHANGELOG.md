@@ -8,7 +8,12 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ### Changed
 
+- News editions are navigable with links: the front page links each source to its chapter, each chapter opens with an index of its headlines (`#aN` anchors, now including the first story) and a link to the front page, and every story ends with links to its source index and the front page. The reader treats these as TOC chapter jumps, so Back returns to the index.
 - News portal suggestions grow to 44 sources in five groups (general news, technology, AI, security, Azure). Each was fetched with the device user agent and parsed with `lib/NewsFeed`; `fullText` is preset where the feed carries only a preview and the story page yields the text. Feeds that are gone (Anthropic, CISA, Microsoft AI), rate-limited (VentureBeat), unparsed (MSRC, Google Threat Intelligence) or preview-only with blocked pages (Dark Reading) are left out.
+
+### Fixed
+
+- `GET /api/news` loads the saved configuration before answering, so the News page shows the sources and options after the store was released (it read the in-memory members directly).
 
 ## [v1.6-fluidez21] - 2026-11-30
 
