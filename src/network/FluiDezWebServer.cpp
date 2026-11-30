@@ -2334,6 +2334,9 @@ void FluiDezWebServer::handleNewsPage() const {
 
 void FluiDezWebServer::handleGetNews() const {
   JsonDocument doc;
+  // toJson() reads the members directly; load the saved file first, or the
+  // page shows an empty configuration whenever the store was released.
+  NEWS_STORE.ensureLoaded();
   NEWS_STORE.toJson(doc);
   doc["maxFeeds"] = NewsStore::MAX_FEEDS;
   doc["maxArticlesPerFeed"] = NewsStore::MAX_ARTICLES_PER_FEED;
