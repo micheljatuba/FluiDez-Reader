@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <numeric>
 #include <string>
 #include <utility>
 #include <vector>
@@ -139,9 +140,8 @@ void saveHistory(const news::StoryHistory& history) {
 }
 
 size_t textLength(const std::vector<std::string>& paragraphs) {
-  size_t length = 0;
-  for (const auto& paragraph : paragraphs) length += paragraph.size();
-  return length;
+  return std::accumulate(paragraphs.begin(), paragraphs.end(), size_t{0},
+                         [](const size_t total, const std::string& paragraph) { return total + paragraph.size(); });
 }
 
 // Newest edition in /Notícias; names carry the date, so the largest is newest.
