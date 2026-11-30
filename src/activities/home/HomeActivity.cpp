@@ -42,6 +42,7 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
+#include "components/icons/listIcons.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/fluidez/FluiDezTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
@@ -330,6 +331,37 @@ HomeMenuAction homeActionForInitialMenuItem(HomeMenuItem item) {
   }
 }
 
+// Bottom tabs of the cover grid Home, in display order.
+struct CoverGridTabs {
+  std::array<HomeMenuAction, CoverGridHomeUi::MAX_TABS> actions{};
+  std::array<const freeink::Icon*, CoverGridHomeUi::MAX_TABS> icons{};
+  int count = 0;
+
+  void add(const HomeMenuAction action, const freeink::Icon* icon) {
+    if (count >= CoverGridHomeUi::MAX_TABS) return;
+    actions[count] = action;
+    icons[count] = icon;
+    ++count;
+  }
+  int indexOf(const HomeMenuAction action) const {
+    for (int i = 0; i < count; ++i) {
+      if (actions[i] == action) return i;
+    }
+    return -1;
+  }
+};
+
+CoverGridTabs coverGridTabs(const bool hasOpdsServers, const bool hasNewsFeeds) {
+  CoverGridTabs tabs;
+  tabs.add(HomeMenuAction::BrowseFiles, &icon_folder_32);
+  tabs.add(HomeMenuAction::Library, &icon_landmark_32);
+  if (hasOpdsServers) tabs.add(HomeMenuAction::OpdsBrowser, &icon_lyra_library_32);
+  if (hasNewsFeeds) tabs.add(HomeMenuAction::News, &icon_newspaper_32);
+  tabs.add(HomeMenuAction::FileTransfer, &icon_lyra_transfer_32);
+  tabs.add(HomeMenuAction::Settings, &icon_lyra_settings_32);
+  return tabs;
+}
+
 int findMenuActionIndex(const HomeMenuEntries& items, HomeMenuAction action) {
   for (int i = 0; i < items.size(); ++i) {
     if (items[i].action == action) {
@@ -555,7 +587,7 @@ static_assert(HomeActivity::kMaxCachedBooks >= LyraGridMetrics::values.homeRecen
               "kMaxCachedBooks must cover all grid tiles");
 
 int HomeActivity::getMenuItemCount() const {
-  if (coverGridUi) return static_cast<int>(recentBooks.size()) + (hasOpdsServers ? 5 : 4);
+  if (coverGridUi) return static_cast<int>(recentBooks.size()) + coverGridTabs(hasOpdsServers, hasNewsFeeds).count;
   const auto& metrics = UITheme::getInstance().getMetrics();
   int count = 4;  // File Browser, Library, File transfer, Settings
   if (!metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
@@ -930,27 +962,12 @@ void HomeActivity::onEnter() {
   updateHighlightedBookContext(false);
 
   if (coverGridUi) {
-    const int base = static_cast<int>(recentBooks.size());
-    switch (initialMenuItem) {
-      case HomeMenuItem::FILE_BROWSER:
-        selectorIndex = base;
-        break;
-      case HomeMenuItem::LIBRARY:
-        selectorIndex = base + 1;
-        break;
-      case HomeMenuItem::OPDS_BROWSER:
-        selectorIndex = base + 2;
-        break;
-      case HomeMenuItem::FILE_TRANSFER:
-        selectorIndex = base + (hasOpdsServers ? 3 : 2);
-        break;
-      case HomeMenuItem::SETTINGS_MENU:
-        selectorIndex = base + (hasOpdsServers ? 4 : 3);
-        break;
-      case HomeMenuItem::NONE:
-        break;
+    const auto tabs = coverGridTabs(hasOpdsServers, hasNewsFeeds);
+    if (initialMenuItem != HomeMenuItem::NONE) {
+      const int tab = tabs.indexOf(homeActionForInitialMenuItem(initialMenuItem));
+      if (tab >= 0) selectorIndex = static_cast<int>(recentBooks.size()) + tab;
     }
-    coverGridUi->begin(recentBooks, hasOpdsServers, gridHasContinueReading,
+    coverGridUi->begin(recentBooks, tabs.icons.data(), tabs.count, gridHasContinueReading,
                        gridHasContinueReading ? loadRecentBookProgress(recentBooks.front()) : -1.0f);
   } else if (initialMenuItem != HomeMenuItem::NONE) {
     const bool includeContinueReading = metrics.homeContinueReadingInMenu && !recentBooks.empty();
@@ -1602,11 +1619,12 @@ void HomeActivity::loop() {
     };
     buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up}, [&] { cycleBand(0, bookCount, -1); });
     buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down}, [&] { cycleBand(0, bookCount, 1); });
-    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left}, [this, &cycleBand] {
-      cycleBand(static_cast<int>(recentBooks.size()), hasOpdsServers ? 5 : 4, -1);
+    const int tabCount = coverGridTabs(hasOpdsServers, hasNewsFeeds).count;
+    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left}, [this, &cycleBand, tabCount] {
+      cycleBand(static_cast<int>(recentBooks.size()), tabCount, -1);
     });
-    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right}, [this, &cycleBand] {
-      cycleBand(static_cast<int>(recentBooks.size()), hasOpdsServers ? 5 : 4, 1);
+    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right}, [this, &cycleBand, tabCount] {
+      cycleBand(static_cast<int>(recentBooks.size()), tabCount, 1);
     });
     return;
   }
@@ -2194,29 +2212,28 @@ void HomeActivity::activateCoverGridSelection() {
     return;
   }
   const int tab = selectorIndex - static_cast<int>(recentBooks.size());
-  switch (tab) {
-    case 0:
+  const auto tabs = coverGridTabs(hasOpdsServers, hasNewsFeeds);
+  if (tab >= tabs.count) return;
+  switch (tabs.actions[tab]) {
+    case HomeMenuAction::BrowseFiles:
       onFileBrowserOpen();
       break;
-    case 1:
+    case HomeMenuAction::Library:
       onLibraryOpen();
       break;
-    case 2:
-      if (hasOpdsServers) {
-        onOpdsBrowserOpen();
-      } else {
-        onFileTransferOpen();
-      }
+    case HomeMenuAction::OpdsBrowser:
+      onOpdsBrowserOpen();
       break;
-    case 3:
-      if (hasOpdsServers) {
-        onFileTransferOpen();
-      } else {
-        onSettingsOpen();
-      }
+    case HomeMenuAction::News:
+      onNewsOpen();
       break;
-    case 4:
-      if (hasOpdsServers) onSettingsOpen();
+    case HomeMenuAction::FileTransfer:
+      onFileTransferOpen();
+      break;
+    case HomeMenuAction::Settings:
+      onSettingsOpen();
+      break;
+    default:
       break;
   }
 }

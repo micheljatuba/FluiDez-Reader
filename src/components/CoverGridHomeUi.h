@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Icon.h>
+
 #include <array>
 #include <string>
 #include <vector>
@@ -18,9 +20,13 @@ class CoverGridHomeUi final : public UiAppHost<16, 1> {
   static constexpr int GRID_COLUMNS = 3;
   static constexpr int GRID_ROWS = 2;
   static constexpr int MAX_BOOKS = 1 + GRID_COLUMNS * GRID_ROWS;
+  static constexpr int MAX_TABS = 6;
   static_assert(MAX_BOOKS <= HomeCoverCache::MAX_COVERS);
   explicit CoverGridHomeUi(GfxRenderer& renderer);
-  void begin(const std::vector<RecentBook>& books, bool hasOpds, bool hasContinueReading, float featuredProgress);
+  // tabIcons lists the bottom tab bar's icons in order; selections after the
+  // books are tab indexes (books->size() + i).
+  void begin(const std::vector<RecentBook>& books, const freeink::Icon* const* tabIcons, int tabCount,
+             bool hasContinueReading, float featuredProgress);
   void refreshCoverPaths();
   void setSelection(int selection) { selected = selection; }
   int selectedAction(const MappedInputManager& input);
@@ -54,12 +60,13 @@ class CoverGridHomeUi final : public UiAppHost<16, 1> {
   int selected = 0;
   int pending = -1;
   int progress = -1;
-  bool hasOpds = false;
+  std::array<const freeink::Icon*, MAX_TABS> tabIcons{};
+  int tabCount = 0;
   char progressText[12]{};
   // Component styles and interaction tables stay off the render task's stack.
   freeink::ui::BookCardProps card;
   freeink::ui::CoverGridProps grid;
   freeink::ui::Rect gridBounds{};
   freeink::ui::TabBarProps tabs;
-  std::array<freeink::ui::TabItem, 5> tabItems;
+  std::array<freeink::ui::TabItem, MAX_TABS> tabItems;
 };
