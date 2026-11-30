@@ -366,7 +366,15 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   // wolfSSL currently has no CA bundle, so only use it when the trusted release
   // manifest supplied a digest that pins the firmware bytes. Older HTTPS
   // releases without a digest retain the verified esp_http_client path.
-  if (hasManifestSha256) downloadOptions.transport = HttpDownloader::Transport::WOLFSSL;
+  if (hasManifestSha256) {
+    downloadOptions.transport = HttpDownloader::Transport::WOLFSSL;
+    // GitHub's asset host ignores the 2 KB max_fragment_length request and
+    // sends full 16 KB TLS records. Without one reserved record buffer,
+    // wolfSSL allocates and frees ~16.7 KB per record across the whole
+    // multi-megabyte image; the heap fragments until a record cannot be
+    // allocated and the download fails partway. Same fix as OPDS downloads.
+    downloadOptions.reserveFullRecord = true;
+  }
   LOG_INF("OTA", "Staging firmware download: url=%s heap=%u maxAlloc=%u", otaUrl.c_str(), ESP.getFreeHeap(),
           ESP.getMaxAllocHeap());
   const auto transferResult = HttpDownloader::downloadToFile(
