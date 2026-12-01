@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <iterator>
 #include <limits>
@@ -8280,19 +8281,43 @@ void EpubReaderActivity::restoreSavedPosition() {
 }
 bool EpubReaderActivity::stepBackInNewsEdition() {
   if (!epub || !section || currentSpineIndex <= 0 || !NewsStore::isEditionPath(epub->getPath())) return false;
-  // Each source chapter opens with its headline index; stories start at a1.
-  const auto firstStory = section->findAnchor("a1");
-  const bool inStories = firstStory && section->currentPage >= *firstStory;
+
+  // Editions keep each story in its own file: OEBPS/s01-02.xhtml belongs to the
+  // index OEBPS/s01.xhtml, and an index steps back to the front page.
+  int targetSpine = 0;
+  const std::string href = epub->getSpineItem(currentSpineIndex).href;
+  const size_t slash = href.rfind('/');
+  const std::string dir = slash == std::string::npos ? std::string() : href.substr(0, slash + 1);
+  const char* name = href.c_str() + (slash == std::string::npos ? 0 : slash + 1);
+  unsigned source = 0;
+  unsigned story = 0;
+  if (sscanf(name, "s%2u-%2u.xhtml", &source, &story) == 2) {
+    char index[16];
+    snprintf(index, sizeof(index), "s%02u.xhtml", source);
+    const std::string indexHref = dir + index;
+    for (int i = currentSpineIndex - 1; i > 0; --i) {
+      if (epub->getSpineItem(i).href == indexHref) {
+        targetSpine = i;
+        break;
+      }
+    }
+  } else if (strncmp(name, "chapter", 7) == 0) {
+    // Editions from 1.6-fluidez22/23: one chapter per source, its headline
+    // index before the a1 anchor, stories after it.
+    const auto firstStory = section->findAnchor("a1");
+    if (firstStory && section->currentPage >= *firstStory) targetSpine = currentSpineIndex;
+  }
+
   pageLoadRetryCount = 0;
   clearPendingManualPageTurns();
   {
     RenderLock lock(*this);
     clearFootnotePreviewState();
     pendingAnchor.clear();
-    if (inStories) {
+    if (targetSpine == currentSpineIndex) {
       section->currentPage = 0;
     } else {
-      currentSpineIndex = 0;
+      currentSpineIndex = targetSpine;
       nextPageNumber = 0;
       section.reset();
     }

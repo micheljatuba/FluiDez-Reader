@@ -59,11 +59,14 @@ struct NewsSection {
   std::vector<NewsArticle> articles;
 };
 
-// Builds a news edition EPUB (EPUB 3 with an EPUB 2 NCX for older readers),
-// navigable with links: the front page links each source to its chapter; each
-// chapter opens with an index of its headlines linking to the stories; every
-// story ends with links back to that index and to the front page. Stories are
-// table-of-contents anchors, so readers start each one on a new page.
+// Builds a news edition EPUB (EPUB 3 with an EPUB 2 NCX for older readers).
+// Every story is its own spine item and table-of-contents entry, so the
+// reader's chapter tools (contents list, chapter skip, footer title) move
+// between stories. The front page links each source to its headline index
+// (sNN.xhtml); each story (sNN-MM.xhtml) links back to that index and on to
+// the next story, under the headline and after the text.
+//
+// Spine order: front, s01, s01-01, s01-02, ..., s02, s02-01, ...
 class NewsEpubBuilder {
  public:
   struct Info {
@@ -74,16 +77,17 @@ class NewsEpubBuilder {
     std::string modified;          // ISO 8601 UTC for dcterms:modified, e.g. "2026-11-29T10:15:00Z".
     std::string contentsLabel;     // Front page heading over the source list.
     std::string unavailableLabel;  // Front page heading over sources that failed.
-    std::string backToIndexLabel;  // Link after each story to its source's index.
-    std::string backToFrontLabel;  // Link to the front page.
-    std::string storyBackLabel;    // Link at the top of each story to its source index.
+    std::string backToIndexLabel;  // Story link to its source's headline index.
+    std::string nextStoryLabel;    // Story link to the next story of the source.
+    std::string backToFrontLabel;  // Index link to the front page.
   };
 
   NewsEpubBuilder(StoredZipWriter& zip, Info info);
 
   // Writes the fixed package files. Call once before adding sections.
   bool begin();
-  // Writes one feed chapter. Sections without articles are skipped.
+  // Writes one source's headline index and its stories. Sections without
+  // articles are skipped.
   bool addSection(const NewsSection& section);
   // Lists a source that could not be updated on the front page.
   void addUnavailable(std::string name) { unavailable_.push_back(std::move(name)); }
@@ -93,13 +97,17 @@ class NewsEpubBuilder {
 
   size_t articleCount() const { return articleCount_; }
 
+  // File names inside OEBPS/ (0-based indexes): "s01.xhtml", "s01-02.xhtml".
+  static std::string sourceFile(size_t sourceIndex);
+  static std::string storyFile(size_t sourceIndex, size_t storyIndex);
+
   // Exposed for tests.
-  static std::string chapterXhtml(const NewsSection& section, size_t chapterIndex, const Info& info);
+  static std::string sourceIndexXhtml(const NewsSection& section, size_t sourceIndex, const Info& info);
+  static std::string storyXhtml(const NewsSection& section, size_t sourceIndex, size_t storyIndex, const Info& info);
 
  private:
   struct SectionToc {
     std::string title;
-    std::string file;
     std::vector<std::string> articleTitles;
   };
 

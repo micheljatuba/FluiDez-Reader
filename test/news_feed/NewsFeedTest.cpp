@@ -220,39 +220,54 @@ TEST(NewsEpub, StoredZipLayoutIsValid) {
     return true;
   });
   news::NewsEpubBuilder builder(
-      zip, {"Notícias de 29/11/2026", "fluidez-news-20261129", "pt-BR", "29/11/2026", "2026-11-29T10:00:00Z", "Fontes",
-            "Indisponíveis", "Outras matérias", "Voltar à capa", "« Voltar"});
+      zip, {"Not\xC3\xADcias de 29/11/2026", "fluidez-news-20261129", "pt-BR", "29/11/2026", "2026-11-29T10:00:00Z",
+            "Fontes", "Indispon\xC3\xADveis", "Outras", "Pr\xC3\xB3xima", "Capa"});
   ASSERT_TRUE(builder.begin());
-  news::NewsSection section{"Jornal & Cia", {{"Título <1>", "29/11/2026", "a.com", {"Parágrafo um.", "Dois."}}}};
+  news::NewsSection section{"Jornal & Cia",
+                            {{"T\xC3\xADtulo <1>", "29/11/2026", "a.com", {"Par\xC3\xA1grafo um.", "Dois."}},
+                             {"Segunda", "", "", {"Texto."}}}};
   ASSERT_TRUE(builder.addSection(section));
   ASSERT_TRUE(builder.addSection(news::NewsSection{"Vazio", {}}));
   ASSERT_TRUE(builder.finish());
-  EXPECT_EQ(builder.articleCount(), 1u);
+  EXPECT_EQ(builder.articleCount(), 2u);
 
   // mimetype first, stored, at offset 0.
   EXPECT_EQ(read32(out, 0), 0x04034B50u);
   EXPECT_EQ(out.compare(30, 8, "mimetype"), 0);
   EXPECT_EQ(out.compare(38, 20, "application/epub+zip"), 0);
-  // End of central directory lists the 7 entries (mimetype, container, one chapter,
-  // front, nav, ncx, opf).
+  // End of central directory lists 9 entries: mimetype, container, the source
+  // index, two stories, front, nav, ncx, opf.
   const size_t eocd = out.size() - 22;
   EXPECT_EQ(read32(out, eocd), 0x06054B50u);
-  EXPECT_EQ(static_cast<uint8_t>(out[eocd + 10]), 7);
-  EXPECT_NE(out.find("Jornal &amp; Cia"), std::string::npos);
-  EXPECT_NE(out.find("T\xC3\xADtulo &lt;1&gt;"), std::string::npos);
-  // Navigation: the front page links to the source, the source opens with a
-  // headline index, and each story links back to the index and the front.
-  EXPECT_NE(out.find("<li><a href=\"chapter01.xhtml\">Jornal &amp; Cia</a> (1)</li>"), std::string::npos);
-  EXPECT_NE(out.find("<ul class=\"index\">\n<li><a href=\"#a1\">T\xC3\xADtulo &lt;1&gt;</a></li>"), std::string::npos);
-  EXPECT_NE(out.find("<content src=\"chapter01.xhtml#a1\"/>"), std::string::npos);
-  // The story anchor is the "back to the index" link at the top of the story.
-  EXPECT_NE(out.find("<p class=\"nav\" id=\"a1\"><a href=\"chapter01.xhtml\">\xC2\xAB Voltar</a></p>\n"
-                     "<p class=\"headline\"><b>"),
+  EXPECT_EQ(static_cast<uint8_t>(out[eocd + 10]), 9);
+
+  // Front page -> source index -> stories, each story its own spine item.
+  EXPECT_NE(out.find("<li><a href=\"s01.xhtml\">Jornal &amp; Cia</a> (2)</li>"), std::string::npos);
+  EXPECT_NE(out.find("<ul class=\"index\">\n<li><a href=\"s01-01.xhtml\">T\xC3\xADtulo &lt;1&gt;</a></li>\n"
+                     "<li><a href=\"s01-02.xhtml\">Segunda</a></li>"),
             std::string::npos);
-  EXPECT_NE(out.find("<p class=\"nav\"><a href=\"chapter01.xhtml\">Outras mat\xC3\xA9rias</a> \xC2\xB7 "
-                     "<a href=\"front.xhtml\">Voltar \xC3\xA0 capa</a></p>"),
+  EXPECT_NE(out.find("<p class=\"nav\"><a href=\"front.xhtml\">Capa</a></p>"), std::string::npos);
+  EXPECT_NE(out.find("<itemref idref=\"s1\"/>\n<itemref idref=\"s1a1\"/>\n<itemref idref=\"s1a2\"/>"),
             std::string::npos);
-  EXPECT_EQ(out.find("chapter02.xhtml"), std::string::npos);
+  EXPECT_NE(out.find("<content src=\"s01-02.xhtml\"/>"), std::string::npos);
+
+  // The story starts with its headline (the first line belongs to the status
+  // bar), then links back to the index and on to the next story; the last
+  // story of a source has no next link.
+  const std::string firstStory = news::NewsEpubBuilder::storyXhtml(
+      section, 0, 0, {"", "", "pt-BR", "", "", "", "", "Outras", "Pr\xC3\xB3xima", "Capa"});
+  const std::string nav =
+      "<p class=\"nav\"><a href=\"s01.xhtml\">Outras</a> \xC2\xB7 <a href=\"s01-02.xhtml\">Pr\xC3\xB3xima</a></p>\n";
+  EXPECT_NE(firstStory.find("<body>\n<p class=\"headline\"><b>T\xC3\xADtulo &lt;1&gt;</b></p>\n<p class=\"meta\">"),
+            std::string::npos);
+  const size_t top = firstStory.find(nav);
+  ASSERT_NE(top, std::string::npos);
+  EXPECT_NE(firstStory.find(nav, top + nav.size()), std::string::npos);
+  const std::string lastStory = news::NewsEpubBuilder::storyXhtml(
+      section, 0, 1, {"", "", "pt-BR", "", "", "", "", "Outras", "Pr\xC3\xB3xima", "Capa"});
+  EXPECT_NE(lastStory.find("<p class=\"nav\"><a href=\"s01.xhtml\">Outras</a></p>"), std::string::npos);
+  EXPECT_EQ(lastStory.find("Pr\xC3\xB3xima"), std::string::npos);
+  EXPECT_EQ(out.find("s02"), std::string::npos);
 }
 
 namespace {
