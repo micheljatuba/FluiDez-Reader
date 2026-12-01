@@ -6,6 +6,8 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez25] - 2026-12-01
+
 ### Changed
 
 - News editions put every story in its own spine item and TOC entry (`sNN-MM.xhtml`, after its source index `sNN.xhtml`), so the reader's contents list, chapter skip and footer title work per story and turning past a story's end opens the next one. Stories open with the headline and meta, then "« Other stories · Next story »" links (repeated after the text; the last story has no next link); the source index ends with "« Back to the front page". Back maps a story file to its source index and an index to the front page; 1.6-fluidez22/23 editions (one `chapterNN` per source) keep the anchor-based fallback.
