@@ -4,6 +4,9 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+- **Notícias, navegação nova:** cada matéria virou um capítulo do livro. Logo abaixo do título e no fim do texto há **« Outras matérias** e **Próxima matéria »**, e virar a página no fim de uma matéria já abre a próxima. Em qualquer página, o botão **Voltar** sobe para o índice da fonte e a aba de capítulos do menu do leitor mostra a edição inteira. O rodapé mostra o título da matéria que você está lendo.
+- **Correção:** os links de Notícias não ficam mais na primeira linha da página, onde o toque era usado para mostrar ou esconder a barra de status.
+
 ## [v1.6-fluidez24] - 2026-11-30
 
 - **Notícias sem baixar à toa:** ao tocar em **Notícias**, se já existe uma edição, o leitor pergunta se você quer abri-la (sem Wi-Fi) ou atualizar agora.
