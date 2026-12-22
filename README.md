@@ -114,9 +114,7 @@ Imagens do simulador do X4 Pro, com a interface em português. Os livros de exem
 - **Identidade própria:** símbolo e logotipo nas telas de inicialização e de repouso, no rodapé das Configurações, no nome do aparelho e no portal web. Veja a [identidade visual](docs/brand/README.md).
 - **Catálogo de fontes próprio:** *Configurações > Leitor > Opções de fonte > Baixar fontes* baixa as fontes do servidor do FluiDez, com 29 famílias, incluindo Gelasio, EB Garamond, Crimson Pro, Jost e Arimo, que só o FluiDez oferece. Fontes próprias também podem ser copiadas para o cartão SD ([SD card fonts](docs/sd-card-fonts.md), em inglês).
 - **Portal web em português:** todas as páginas do `http://fluidez.local/` seguem o idioma do navegador, com um seletor Português/English no rodapé.
-- **Telas de descanso e de inicialização pela web:** a página *Telas* do portal converte qualquer imagem para as duas telas e pode sortear uma imagem diferente da pasta a cada vez.
 - **Português e inglês** embutidos no firmware.
-- **Atualizações por este repositório:** *Verificar atualizações* baixa e instala pelo Wi-Fi as versões publicadas aqui.
 - **Plugin próprio para o Calibre** e nomes de rede próprios: o portal web atende em `http://fluidez.local/` e o hotspot do leitor se chama `FluiDez-Reader` (veja [Calibre](#calibre)).
 
 As novidades de cada versão, em português, estão em [NOVIDADES](NOVIDADES.md) e na [página de versões](https://github.com/micheljatuba/FluiDez-Reader/releases). O histórico técnico completo, em inglês, está no [CHANGELOG](CHANGELOG.md).
@@ -157,9 +155,6 @@ Se o leitor ainda usa o firmware original do CrossInk, a primeira instalação p
 ## Atualizações
 
 Depois da primeira instalação, use **Configurações > Sistema > Verificar atualizações**. O leitor consulta a versão mais recente publicada neste repositório e instala o firmware do seu aparelho. As atualizações também são feitas por sua conta e risco, e o próprio leitor exibe esse aviso antes de instalar.
-
-> [!NOTE]
-> Até a versão 1.6-fluidez20, a atualização pelo Wi-Fi podia falhar no meio do download por falta de memória. Se o seu leitor usa uma dessas versões, instale a próxima pelo cartão SD, como na [instalação](#instalação). A partir dela, as atualizações seguintes chegam direto no aparelho.
 
 ## Calibre
 
