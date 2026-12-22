@@ -37,7 +37,7 @@ constexpr ThemeMetrics makeCards() {
   ThemeMetrics v = makeBase();
   // Thumbnail height generated for the hero card; recents downscale it.
   v.homeCoverHeight = 186;
-  v.homeCoverTileHeight = 560;
+  v.homeCoverTileHeight = 600;
   v.homeRecentBooksCount = 4;
   return v;
 }
@@ -64,7 +64,13 @@ class FluiDezTheme : public LyraTheme {
   // lead book's stats before rendering, so layouts never read the SD card.
   static void setHomeBookProgress(int index, float progressPercent);
   static void setLeadBookStats(const BookReadingStats& stats);
+  // News row: shown while News sources exist. editionDay is the newest
+  // edition's date as yyyymmdd (0 when there is none).
+  static void setHomeNews(bool show, uint32_t editionDay);
+  static bool hasNewsRow();
   static void clearHomeData();
+  // Touch id of the News row (TouchRegistry::Button; front button hints use 0-3).
+  static constexpr int kNewsTouchId = 900;
 
  protected:
   static float homeBookProgress(int index);
@@ -81,6 +87,20 @@ class FluiDezTheme : public LyraTheme {
   static bool estimateTimeLeft(const BookReadingStats& stats, float progressPercent, uint32_t& seconds);
   static void formatShortDuration(uint32_t seconds, char* buf, size_t len);
   static const char* bookTitle(const RecentBook& book);
+
+  // Rows shared by the three layouts. Each returns the height it used,
+  // 0 when it has nothing to show (no clock, statistics off, no News).
+  static constexpr int kGreetingH = 40;
+  static constexpr int kWeekStripH = 30;
+  static constexpr int kNewsRowH = 48;
+  // "Good morning" with the weekday and date on the right.
+  static int drawGreeting(const GfxRenderer& renderer, int x, int y, int width);
+  // The seven days of this week, marking the days with reading.
+  static int drawWeekStrip(const GfxRenderer& renderer, int x, int y, int width, const GlobalReadingStats* stats);
+  // News edition status; tapping it opens or updates the edition.
+  static int drawNewsRow(const GfxRenderer& renderer, int x, int y, int width, int cornerRadius);
+  static bool hasGreeting();
+  static bool hasWeekStrip(const GlobalReadingStats* stats);
 
   enum class DockStyle : uint8_t { Underline, Circle, Tile };
   // Bottom row of icon buttons shared by the three layouts; the focused item's

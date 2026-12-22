@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,7 @@
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 #include "fontIds.h"
+#include "util/MonthNames.h"
 
 namespace {
 std::array<float, FluiDezTheme::kMaxHomeBooks> gHomeBookProgress = [] {
@@ -28,8 +30,42 @@ std::array<float, FluiDezTheme::kMaxHomeBooks> gHomeBookProgress = [] {
   return values;
 }();
 BookReadingStats gLeadBookStats;
+bool gShowNews = false;
+uint32_t gNewsEditionDay = 0;
 
 constexpr int kSidePadding = 24;
+
+// Local date and time, only once the clock has been set (otherwise the
+// greeting and the week would show a made-up day).
+bool homeNow(ReadingStatsDateTime& now) {
+  return halClock.isAvailable() && SETTINGS.clockDateHasBeenSynced && getCurrentLocalReadingStatsDateTime(now);
+}
+
+uint32_t yyyymmdd(const ReadingStatsDate& date) {
+  return static_cast<uint32_t>(date.year) * 10000u + date.month * 100u + date.day;
+}
+
+const char* weekdayShortName(const uint8_t mondayBasedIndex) {
+  static constexpr StrId names[7] = {StrId::STR_STATS_MON, StrId::STR_STATS_TUE, StrId::STR_STATS_WED,
+                                     StrId::STR_STATS_THU, StrId::STR_STATS_FRI, StrId::STR_STATS_SAT,
+                                     StrId::STR_STATS_SUN};
+  return I18n::getInstance().get(names[mondayBasedIndex % 7]);
+}
+
+// First letter (one UTF-8 character) of a weekday name.
+std::string firstLetter(const char* text) {
+  if (text == nullptr || text[0] == '\0') return {};
+  size_t len = 1;
+  const auto lead = static_cast<uint8_t>(text[0]);
+  if (lead >= 0xF0) {
+    len = 4;
+  } else if (lead >= 0xE0) {
+    len = 3;
+  } else if (lead >= 0xC0) {
+    len = 2;
+  }
+  return std::string(text, strnlen(text, len));
+}
 
 // Upper-cases ASCII only: section labels are short UI strings and multi-byte
 // UTF-8 letters must pass through untouched.
@@ -104,9 +140,123 @@ void FluiDezTheme::setHomeBookProgress(const int index, const float progressPerc
 
 void FluiDezTheme::setLeadBookStats(const BookReadingStats& stats) { gLeadBookStats = stats; }
 
+void FluiDezTheme::setHomeNews(const bool show, const uint32_t editionDay) {
+  gShowNews = show;
+  gNewsEditionDay = editionDay;
+}
+
 void FluiDezTheme::clearHomeData() {
   gHomeBookProgress.fill(-1.0f);
   gLeadBookStats = BookReadingStats{};
+  gShowNews = false;
+  gNewsEditionDay = 0;
+}
+
+bool FluiDezTheme::hasGreeting() {
+  ReadingStatsDateTime now;
+  return homeNow(now);
+}
+
+bool FluiDezTheme::hasWeekStrip(const GlobalReadingStats* stats) {
+  ReadingStatsDateTime now;
+  return stats != nullptr && SETTINGS.shouldTrackReadingStats() && homeNow(now);
+}
+
+bool FluiDezTheme::hasNewsRow() { return gShowNews; }
+
+int FluiDezTheme::drawGreeting(const GfxRenderer& renderer, const int x, const int y, const int width) {
+  ReadingStatsDateTime now;
+  if (!homeNow(now)) return 0;
+  const char* greeting = now.hour >= 5 && now.hour < 12    ? tr(STR_FLUIDEZ_GOOD_MORNING)
+                         : now.hour >= 12 && now.hour < 18 ? tr(STR_FLUIDEZ_GOOD_AFTERNOON)
+                                                           : tr(STR_FLUIDEZ_GOOD_EVENING);
+  char date[40];
+  snprintf(date, sizeof(date), "%s, %u %s", weekdayShortName(readingStatsDayOfWeekIndex(now.date)),
+           static_cast<unsigned>(now.date.day), shortMonthName(now.date.month));
+  const int lineH12 = renderer.getLineHeight(UI_12_FONT_ID);
+  const int lineH10 = renderer.getLineHeight(UI_10_FONT_ID);
+  const int dateW = renderer.getTextWidth(UI_10_FONT_ID, date);
+  const auto title = renderer.truncatedText(UI_12_FONT_ID, greeting, width - dateW - 16, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, x, y, title.c_str(), true, EpdFontFamily::BOLD);
+  // Date sits on the greeting's baseline.
+  renderer.drawText(UI_10_FONT_ID, x + width - dateW, y + lineH12 - lineH10, date, true);
+  return kGreetingH;
+}
+
+int FluiDezTheme::drawWeekStrip(const GfxRenderer& renderer, const int x, const int y, const int width,
+                                const GlobalReadingStats* stats) {
+  ReadingStatsDateTime now;
+  if (stats == nullptr || !SETTINGS.shouldTrackReadingStats() || !homeNow(now)) return 0;
+  const uint32_t today = readingStatsDayIndex(now.date);
+  const uint8_t todayIndex = readingStatsDayOfWeekIndex(now.date);
+  constexpr int d = 28;
+  const int step = (width - d) / 6;
+  const int smallH = renderer.getLineHeight(SMALL_FONT_ID);
+  for (int i = 0; i < 7; ++i) {
+    const int cx = x + d / 2 + i * step;
+    const int cy = y + d / 2;
+    const uint32_t day = today - todayIndex + static_cast<uint32_t>(i);
+    const bool future = i > todayIndex;
+    const bool read = !future && readingHistoryHasDay(stats->readingHistoryAnchorDay, stats->readingHistoryBits, day);
+    const std::string letter = firstLetter(weekdayShortName(static_cast<uint8_t>(i)));
+    if (read) {
+      renderer.fillRoundedRect(cx - d / 2, cy - d / 2, d, d, d / 2, Color::Black);
+    } else if (future) {
+      renderer.fillRoundedRect(cx - d / 2, cy - d / 2, d, d, d / 2, Color::LightGray);
+    } else {
+      renderer.drawRoundedRect(cx - d / 2, cy - d / 2, d, d, 1, d / 2, true);
+    }
+    if (i == todayIndex) {
+      // Today gets a second ring, outside the dot.
+      renderer.drawRoundedRect(cx - d / 2 - 4, cy - d / 2 - 4, d + 8, d + 8, 2, d / 2 + 4, true);
+    }
+    drawCentered(renderer, SMALL_FONT_ID, cx, cy - smallH / 2, letter.c_str(), !read, EpdFontFamily::BOLD);
+  }
+  return kWeekStripH;
+}
+
+int FluiDezTheme::drawNewsRow(const GfxRenderer& renderer, const int x, const int y, const int width,
+                              const int cornerRadius) {
+  if (!gShowNews) return 0;
+  const Rect row{x, y, width, kNewsRowH};
+  TouchRegistry::getInstance().add(row, kNewsTouchId, TouchRegistry::Button);
+  renderer.drawRoundedRect(row.x, row.y, row.width, row.height, 1, cornerRadius, true);
+
+  constexpr int iconSize = 32;
+  int tx = row.x + 12;
+  if (const freeink::Icon* bitmap = iconForName(UIIcon::Newspaper, iconSize)) {
+    drawLucideIcon(renderer, *bitmap, tx, row.y + (row.height - iconSize) / 2, true);
+    tx += iconSize + 10;
+  }
+
+  ReadingStatsDateTime now;
+  const bool hasToday = homeNow(now);
+  char status[64];
+  if (gNewsEditionDay == 0) {
+    snprintf(status, sizeof(status), "%s", tr(STR_FLUIDEZ_NEWS_NONE));
+  } else if (hasToday && gNewsEditionDay == yyyymmdd(now.date)) {
+    snprintf(status, sizeof(status), "%s", tr(STR_FLUIDEZ_NEWS_TODAY));
+  } else {
+    char date[8];
+    snprintf(date, sizeof(date), "%02u/%02u", static_cast<unsigned>(gNewsEditionDay % 100),
+             static_cast<unsigned>(gNewsEditionDay / 100 % 100));
+    snprintf(status, sizeof(status), tr(STR_FLUIDEZ_NEWS_LAST), date);
+  }
+
+  const char* chevron = "\xE2\x80\xBA";  // single right-pointing angle quotation mark
+  const int chevronW = renderer.getTextWidth(UI_12_FONT_ID, chevron, EpdFontFamily::BOLD);
+  const int textRight = row.x + row.width - 14 - chevronW - 8;
+  const int lineH10 = renderer.getLineHeight(UI_10_FONT_ID);
+  const int textY = row.y + (row.height - lineH10) / 2;
+  const char* label = tr(STR_NEWS);
+  const int labelW = renderer.getTextWidth(UI_10_FONT_ID, label, EpdFontFamily::BOLD);
+  renderer.drawText(UI_10_FONT_ID, tx, textY, label, true, EpdFontFamily::BOLD);
+  const auto statusText = renderer.truncatedText(UI_10_FONT_ID, status, textRight - tx - labelW - 12);
+  renderer.drawText(UI_10_FONT_ID, tx + labelW + 12, textY, statusText.c_str(), true);
+  renderer.drawText(UI_12_FONT_ID, row.x + row.width - 14 - chevronW,
+                    row.y + (row.height - renderer.getLineHeight(UI_12_FONT_ID)) / 2, chevron, true,
+                    EpdFontFamily::BOLD);
+  return kNewsRowH;
 }
 
 float FluiDezTheme::homeBookProgress(const int index) {
@@ -288,7 +438,7 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
                                             bool& coverRendered, bool& /*coverBufferStored*/, bool& /*bufferRestored*/,
                                             const std::function<bool()>& /*storeCoverBuffer*/,
                                             const BookReadingStats* /*stats*/, float /*progressPercent*/,
-                                            const GlobalReadingStats* /*globalStats*/,
+                                            const GlobalReadingStats* globalStats,
                                             const char* /*currentChapterTitle*/) const {
   // Pure text: nothing to snapshot, so Home never allocates the cover buffer.
   coverRendered = false;
@@ -301,7 +451,8 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   const int w = rect.width - kSidePadding * 2 - 4;
   const RecentBook& lead = recentBooks[0];
   const float leadProgress = homeBookProgress(0);
-  const int heroTop = rect.y + 14;
+  const int greetingH = drawGreeting(renderer, x, rect.y + 6, w);
+  const int heroTop = rect.y + 14 + greetingH;
   int y = heroTop;
 
   drawSectionLabel(renderer, x, y, tr(STR_CONTINUE_READING));
@@ -350,14 +501,28 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     renderer.fillRect(x - 14, heroTop, 5, y - heroTop, true);
   }
 
-  const int visible = std::min(static_cast<int>(recentBooks.size()), FluiDezMetrics::fluxo.homeRecentBooksCount);
-  if (visible <= 1) return;
+  if (hasNewsRow()) {
+    y += 20;
+    y += drawNewsRow(renderer, x - 8, y, w + 8, 8);
+  }
+
+  // The week sits at the bottom of the tile, just above the dock caption.
+  const int weekY = rect.y + rect.height - kWeekStripH - 6;
+  const int listBottom = hasWeekStrip(globalStats) ? weekY - 18 : rect.y + rect.height;
+  if (hasWeekStrip(globalStats)) drawWeekStrip(renderer, x, weekY, w, globalStats);
 
   y += 26;
-  drawSectionLabel(renderer, x, y, tr(STR_FLUIDEZ_UP_NEXT));
-  y += renderer.getLineHeight(SMALL_FONT_ID) + 6;
+  const int labelH = renderer.getLineHeight(SMALL_FONT_ID) + 6;
+  // Only as many "Up next" rows as fit; the lead book is always shown above.
+  const int fittingRows = (listBottom - y - labelH) / 40;
+  const int visible = std::min({static_cast<int>(recentBooks.size()), FluiDezMetrics::fluxo.homeRecentBooksCount,
+                                fittingRows + 1});
+  if (visible <= 1) return;
 
-  const int rowH = std::max(40, std::min(46, (rect.y + rect.height - y) / (visible - 1)));
+  drawSectionLabel(renderer, x, y, tr(STR_FLUIDEZ_UP_NEXT));
+  y += labelH;
+
+  const int rowH = std::max(40, std::min(46, (listBottom - y) / (visible - 1)));
   const int rowTextH = renderer.getLineHeight(UI_12_FONT_ID);
   for (int i = 1; i < visible; ++i) {
     const Rect row{x - 8, y, w + 8, rowH};
@@ -416,20 +581,29 @@ void FluiDezCardsTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   const int x = rect.x + pad;
   const int w = rect.width - pad * 2;
   const int thumbH = FluiDezMetrics::cards.homeCoverHeight;
-  const Rect card{x, rect.y + 4, w, cardH};
+  // Layout only depends on what is shown, so the cover snapshot stays aligned.
+  const int greetingH = hasGreeting() ? kGreetingH : 0;
+  const Rect card{x, rect.y + 4 + greetingH, w, cardH};
   const Rect hero{card.x + cardPad, card.y + cardPad, 124, cardH - cardPad * 2};
 
   const bool showStats = globalStats != nullptr && SETTINGS.shouldTrackReadingStats();
+  const bool showWeek = hasWeekStrip(globalStats);
+  // With every row on, the recents label gives up its line.
+  const bool compact = showWeek && hasNewsRow();
   const int statsH = showStats ? 66 : 0;
-  const int recentsLabelY = card.y + cardH + gap + (showStats ? statsH + gap : 0);
-  const int recentsY = recentsLabelY + renderer.getLineHeight(SMALL_FONT_ID) + 6;
+  const int weekY = card.y + cardH + gap + (showStats ? statsH + gap : 0) + 4;
+  const int weekH = showWeek ? kWeekStripH + gap + 4 : 0;
+  const int newsY = weekY - 4 + weekH;
+  const int newsH = hasNewsRow() ? kNewsRowH + gap : 0;
+  const int recentsLabelY = newsY + newsH;
+  const int recentsY = compact ? recentsLabelY : recentsLabelY + renderer.getLineHeight(SMALL_FONT_ID) + 6;
   const int recentCount =
       std::min(static_cast<int>(recentBooks.size()), FluiDezMetrics::cards.homeRecentBooksCount) - 1;
   constexpr int recentSlots = 3;
   const int slotW = (w - (recentSlots - 1) * gap) / recentSlots;
   // Recents grow into the room left above the dock, keeping a caption line.
   const int recentH =
-      std::clamp(rect.y + rect.height - recentsY - renderer.getLineHeight(UI_10_FONT_ID) - 16, 110, 170);
+      std::clamp(rect.y + rect.height - recentsY - renderer.getLineHeight(UI_10_FONT_ID) - 16, 90, 170);
   const int recentCoverW = recentH * 2 / 3;
   auto recentRect = [&](const int slot) { return Rect{x + slot * (slotW + gap), recentsY, slotW, recentH}; };
 
@@ -448,6 +622,10 @@ void FluiDezCardsTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     coverBufferStored = storeCoverBuffer();
     coverRendered = coverBufferStored;
   }
+
+  drawGreeting(renderer, x + 4, rect.y + 2, w - 8);
+  drawWeekStrip(renderer, x + 10, weekY, w - 20, globalStats);
+  drawNewsRow(renderer, x, newsY, w, 14);
 
   // Hero card
   TouchRegistry::getInstance().add(card, 0, TouchRegistry::Cover);
@@ -510,7 +688,7 @@ void FluiDezCardsTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
 
   // Recents row
   if (recentCount > 0) {
-    drawSectionLabel(renderer, x + 4, recentsLabelY, tr(STR_RECENTS));
+    if (!compact) drawSectionLabel(renderer, x + 4, recentsLabelY, tr(STR_RECENTS));
     for (int slot = 0; slot < recentCount; ++slot) {
       const Rect slotRect = recentRect(slot);
       TouchRegistry::getInstance().add(slotRect, slot + 1, TouchRegistry::Cover);
@@ -551,7 +729,7 @@ void FluiDezShelfTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
                                             bool& coverRendered, bool& coverBufferStored, bool& /*bufferRestored*/,
                                             const std::function<bool()>& storeCoverBuffer,
                                             const BookReadingStats* /*stats*/, float /*progressPercent*/,
-                                            const GlobalReadingStats* /*globalStats*/,
+                                            const GlobalReadingStats* globalStats,
                                             const char* /*currentChapterTitle*/) const {
   if (recentBooks.empty()) {
     drawEmptyRecents(renderer, rect);
@@ -563,7 +741,9 @@ void FluiDezShelfTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   const int thumbH = FluiDezMetrics::shelf.homeCoverHeight;
   const RecentBook& lead = recentBooks[0];
   const float leadProgress = homeBookProgress(0);
-  const Rect cover{x, rect.y + 10, thumbH * 2 / 3, thumbH};
+  // Layout only depends on what is shown, so the cover snapshot stays aligned.
+  const int greetingH = hasGreeting() ? kGreetingH : 0;
+  const Rect cover{x, rect.y + (greetingH > 0 ? 2 + greetingH : 10), thumbH * 2 / 3, thumbH};
   const int ringCx = cover.x + cover.width + (x + w - cover.x - cover.width) / 2;
   const int ringCy = cover.y + 64;
   constexpr int ringR = 60;
@@ -575,6 +755,7 @@ void FluiDezShelfTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     coverRendered = coverBufferStored;
   }
 
+  drawGreeting(renderer, x, rect.y + 2, w);
   TouchRegistry::getInstance().add(Rect{cover.x, cover.y, w, cover.height}, 0, TouchRegistry::Cover);
   char percentLabel[8];
   snprintf(percentLabel, sizeof(percentLabel), "%d%%", leadProgress >= 0.0f ? percentValue(leadProgress) : 0);
@@ -618,12 +799,24 @@ void FluiDezShelfTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     y += renderer.getLineHeight(UI_10_FONT_ID) + 2;
   }
 
-  // Shelf of spines, sitting on a black board at the bottom of the tile.
+  const bool showWeek = hasWeekStrip(globalStats);
+  if (showWeek) {
+    y += 12;
+    y += drawWeekStrip(renderer, x + 4, y, w - 8, globalStats);
+  }
+  if (hasNewsRow()) {
+    y += 10;
+    y += drawNewsRow(renderer, x, y, w, 12);
+  }
+
+  // Shelf of spines, sitting on a black board at the bottom of the tile. With
+  // every row on, the shelf label gives its line to taller spines.
   const int captionH = renderer.getLineHeight(UI_10_FONT_ID) + 8;
   const int boardY = rect.y + rect.height - captionH - 5;
+  const bool compact = showWeek && hasNewsRow();
   const int labelY = y + 18;
-  drawSectionLabel(renderer, x, labelY, tr(STR_FLUIDEZ_YOUR_SHELF));
-  const int shelfTop = labelY + renderer.getLineHeight(SMALL_FONT_ID) + 6;
+  if (!compact) drawSectionLabel(renderer, x, labelY, tr(STR_FLUIDEZ_YOUR_SHELF));
+  const int shelfTop = compact ? y + 4 : labelY + renderer.getLineHeight(SMALL_FONT_ID) + 6;
   const int maxSpineH = std::clamp(boardY - shelfTop - 12, 60, 220);
   renderer.fillRect(x, boardY, w, 5, true);
 

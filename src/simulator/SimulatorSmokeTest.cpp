@@ -37,6 +37,7 @@
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
+#include "NewsStore.h"
 #include "SettingsList.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
@@ -1631,6 +1632,21 @@ class SimulatorSmokeTest {
       global.readingHistoryBits[0] = 0xFF;
       global.readingHistoryBits[1] = 0x01;
       global.save();
+
+      // Greeting, week and today's News edition on Home.
+      SETTINGS.clockDateHasBeenSynced = true;
+      if (!Storage.writeFile(NewsStore::getFilePath(),
+                             R"({"feeds":[{"name":"Jornal da Serra","url":"http://127.0.0.1/feed.xml"}]})")) {
+        fail("Cannot create FluiDez News fixture");
+      }
+      if (getCurrentLocalReadingStatsDateTime(today)) {
+        char edition[96];
+        snprintf(edition, sizeof(edition), "%s/Not\xC3\xAD" "cias %04u-%02u-%02u.epub", NewsStore::EDITIONS_DIR,
+                 static_cast<unsigned>(today.date.year), static_cast<unsigned>(today.date.month),
+                 static_cast<unsigned>(today.date.day));
+        Storage.ensureDirectoryExists(NewsStore::EDITIONS_DIR);
+        if (!Storage.writeFile(edition, "FluiDez News fixture")) fail("Cannot create FluiDez News edition fixture");
+      }
     }
     SETTINGS.trackReadingStats = 1;
     SETTINGS.uiTheme = FluiDezSettings::FLUIDEZ_FLUXO;

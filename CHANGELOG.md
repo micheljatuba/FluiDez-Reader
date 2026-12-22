@@ -6,6 +6,11 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+### Changed
+
+- Theme picker offers only the FluiDez themes (Estante, Cartões, Fluxo). Settings migrate any other stored theme on load (JSON and legacy binary): multi-cover Homes (Lyra Extended, Lyra Carousel, Lyra Grade, Cover Grid) to Cartões, Classic to Fluxo, the rest to Estante (`FluiDezSettings::fluiDezThemeFor`). The other themes' code stays for now.
+- FluiDez Homes add a greeting with the weekday and date (once the clock is set), a "this week" strip of the seven days marking reading days from the global reading history (`readingHistoryHasDay`), and a News row with the newest edition's status (`NewsStore::editionDay`). Tapping the row opens today's edition, or the open-or-update choice otherwise. Cartões' tile grows to 600 px to fit the rows; Fluxo shows as many "Up next" rows as fit.
+
 ## [v1.6-fluidez25] - 2026-12-01
 
 ### Changed

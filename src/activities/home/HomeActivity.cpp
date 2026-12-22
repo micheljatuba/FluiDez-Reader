@@ -4,6 +4,7 @@
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -26,6 +27,7 @@
 #include "../reader/BookStatsActivity.h"
 #include "../reader/BookStatsTracking.h"
 #include "../reader/EpubReaderUtils.h"
+#include "../reader/ReadingStatsUtils.h"
 #include "AppVersion.h"
 #include "BookActions.h"
 #include "BookmarkStore.h"
@@ -1035,6 +1037,8 @@ void HomeActivity::loadGridTileProgress() {
       FluiDezTheme::setHomeBookProgress(i, loadRecentBookProgress(recentBooks[i]));
     }
     if (!recentBooks.empty()) FluiDezTheme::setLeadBookStats(loadRecentBookStats(recentBooks.front()));
+    latestNewsEdition = hasNewsFeeds ? NewsStore::latestEditionPath() : std::string();
+    FluiDezTheme::setHomeNews(hasNewsFeeds, NewsStore::editionDay(latestNewsEdition));
     return;
   }
   if (static_cast<FluiDezSettings::UI_THEME>(SETTINGS.uiTheme) != FluiDezSettings::UI_THEME::LYRA_GRID) {
@@ -2152,6 +2156,16 @@ void HomeActivity::loop() {
         buildSelectableHomeMenuItems(hasOpdsServers, hasNewsFeeds, hasReadingStats, hasBookmarks, hasClippings,
                                      metrics.homeContinueReadingInMenu && !recentBooks.empty());
     auto handleTouch = [&](const bool activate) {
+      int tapX = 0;
+      int tapY = 0;
+      int buttonId = -1;
+      if (activate && SETTINGS.isFluiDezTheme() && FluiDezTheme::hasNewsRow() && mappedInput.wasScreenTapped(tapX, tapY) &&
+          TouchRegistry::getInstance().hitTest(tapX, tapY, TouchRegistry::Button, buttonId) &&
+          buttonId == FluiDezTheme::kNewsTouchId) {
+        onNewsRowTapped();
+        return true;
+      }
+
       int touchedBookIndex = -1;
       if (activate ? mappedInput.wasCoverTapped(touchedBookIndex) : mappedInput.wasCoverTouchedDown(touchedBookIndex)) {
         if (touchedBookIndex < 0 || touchedBookIndex >= visibleBookCount) return false;
@@ -2553,6 +2567,19 @@ void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
 void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
+
+void HomeActivity::onNewsRowTapped() {
+  // Today's edition opens straight away; otherwise offer to open or update.
+  ReadingStatsDateTime now;
+  const uint32_t editionDay = NewsStore::editionDay(latestNewsEdition);
+  if (editionDay != 0 && halClock.isAvailable() && SETTINGS.clockDateHasBeenSynced &&
+      getCurrentLocalReadingStatsDateTime(now) &&
+      editionDay == static_cast<uint32_t>(now.date.year) * 10000u + now.date.month * 100u + now.date.day) {
+    onSelectBook(latestNewsEdition);
+    return;
+  }
+  onNewsOpen();
+}
 
 void HomeActivity::onNewsOpen() {
   // Updating needs Wi-Fi and a restart; when an edition is already on the

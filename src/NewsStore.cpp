@@ -3,6 +3,7 @@
 #include <HalStorage.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <utility>
 
@@ -122,4 +123,16 @@ std::vector<std::string> NewsStore::editionPaths() {
 std::string NewsStore::latestEditionPath() {
   auto editions = editionPaths();
   return editions.empty() ? std::string() : std::move(editions.back());
+}
+
+uint32_t NewsStore::editionDay(const std::string& path) {
+  // Edition names start with the date: ".../Notícias 2026-11-30.epub".
+  const size_t slash = path.rfind('/');
+  const size_t space = path.find(' ', slash == std::string::npos ? 0 : slash + 1);
+  unsigned year = 0, month = 0, day = 0;
+  if (space == std::string::npos || sscanf(path.c_str() + space + 1, "%4u-%2u-%2u", &year, &month, &day) != 3 ||
+      month < 1 || month > 12 || day < 1 || day > 31) {
+    return 0;
+  }
+  return year * 10000u + month * 100u + day;
 }

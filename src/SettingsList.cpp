@@ -36,17 +36,10 @@ const std::vector<SettingInfo>& getBaseSettingsList() {
                             StrId::STR_CAT_DISPLAY));
     add(SettingInfo::Enum(
             StrId::STR_UI_THEME, &FluiDezSettings::uiTheme,
-            {StrId::STR_THEME_FLUIDEZ_SHELF, StrId::STR_THEME_FLUIDEZ_CARDS, StrId::STR_THEME_FLUIDEZ_FLUXO,
-             StrId::STR_THEME_CLASSIC, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_DASHBOARD, StrId::STR_THEME_LYRA,
-             StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_LYRA_CAROUSEL, StrId::STR_THEME_LYRA_GRID,
-             StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_COVER_GRID},
+            {StrId::STR_THEME_FLUIDEZ_SHELF, StrId::STR_THEME_FLUIDEZ_CARDS, StrId::STR_THEME_FLUIDEZ_FLUXO},
             "uiTheme", StrId::STR_CAT_DISPLAY)
             .withEnumRawValues({FluiDezSettings::UI_THEME::FLUIDEZ_SHELF, FluiDezSettings::UI_THEME::FLUIDEZ_CARDS,
-                                FluiDezSettings::UI_THEME::FLUIDEZ_FLUXO, FluiDezSettings::UI_THEME::CLASSIC,
-                                FluiDezSettings::UI_THEME::MINIMAL, FluiDezSettings::UI_THEME::DASHBOARD,
-                                FluiDezSettings::UI_THEME::LYRA, FluiDezSettings::UI_THEME::LYRA_3_COVERS,
-                                FluiDezSettings::UI_THEME::LYRA_CAROUSEL, FluiDezSettings::UI_THEME::LYRA_GRID,
-                                FluiDezSettings::UI_THEME::ROUNDEDRAFF, FluiDezSettings::UI_THEME::COVER_GRID}));
+                                FluiDezSettings::UI_THEME::FLUIDEZ_FLUXO}));
     add(SettingInfo::Toggle(StrId::STR_SWAP_LIBRARY_FILE_BROWSER, &FluiDezSettings::swapLibraryFileBrowser,
                             "swapLibraryFileBrowser", StrId::STR_CAT_DISPLAY));
     add(SettingInfo::Enum(StrId::STR_UI_SCALE, &FluiDezSettings::uiScale, {StrId::STR_SMALL, StrId::STR_LARGE},

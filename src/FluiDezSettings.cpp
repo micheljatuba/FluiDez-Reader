@@ -777,6 +777,13 @@ bool FluiDezSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint) {
     }
   }
 
+  // Only the FluiDez themes are offered; move anyone on an older theme to the
+  // closest FluiDez layout.
+  if (!isFluiDezTheme()) {
+    uiTheme = fluiDezThemeFor(uiTheme);
+    needsResave = true;
+  }
+
   if (migrateLegacyTiltMode) {
     if (legacyTiltMode == 1 || legacyTiltMode == 2) {
       tiltPageTurn = TILT_ON;
@@ -1121,7 +1128,7 @@ bool FluiDezSettings::loadFromBinaryFile() {
       // readAndValidate's no-op-on-invalid behaviour.
       uint8_t rawTheme = LYRA;
       serialization::readPod(inputFile, rawTheme);
-      uiTheme = (rawTheme < UI_THEME_COUNT) ? rawTheme : static_cast<uint8_t>(LYRA);
+      uiTheme = fluiDezThemeFor(rawTheme);
     }
     if (++settingsRead >= fileSettingsCount) break;
     readAndValidate(inputFile, frontButtonBack, FRONT_BUTTON_HARDWARE_COUNT);

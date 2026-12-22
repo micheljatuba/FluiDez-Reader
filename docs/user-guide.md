@@ -5,7 +5,7 @@ nav_order: 1.5
 
 # Guia do usuário do FluiDez Reader
 
-Este guia cobre o uso diário do aparelho. Para referências específicas, veja [Recursos do leitor](./reader-features.md), [Controles](./controls.md), [Fontes no cartão SD](./sd-card-fonts.md), [Transferência de arquivos](./webserver.md) e [Solução de problemas](./troubleshooting.md). Para gestos no Painel e na tela inicial Minimal, veja [Navegação por toque](./touch-navigation.md).
+Este guia cobre o uso diário do aparelho. Para referências específicas, veja [Recursos do leitor](./reader-features.md), [Controles](./controls.md), [Fontes no cartão SD](./sd-card-fonts.md), [Transferência de arquivos](./webserver.md) e [Solução de problemas](./troubleshooting.md).
 
 - [Guia do usuário do FluiDez Reader](#guia-do-usuário-do-fluidez-reader)
   - [1. Visão geral do hardware](#1-visão-geral-do-hardware)
@@ -143,12 +143,12 @@ Se os arquivos foram alterados por fora enquanto o leitor ficou ligado, use **At
 
 - **Fixar livros:** no menu de ações de um livro do seu histórico de leitura (segurando **Confirmar** ou mantendo o livro pressionado), escolha **Fixar no topo**. Até seis livros fixados aparecem primeiro em **Abertos recentemente**, na ordem em que foram fixados. Escolha **Desafixar** para devolver o livro à posição cronológica.
 - **Manter livros fixados:** livros fixados permanecem no histórico quando livros mais novos empurram os antigos para fora da lista de 18 livros e quando **Limpar livros lidos da lista de recentes** está ativado. Escolha **Remover dos Livros recentes** ou exclua o livro para removê-lo.
-- **Tela Início:** **Continuar lendo** ainda abre o livro que você leu mais recentemente. Livros fixados aparecem depois dele nos temas de Início com várias capas (**Lyra Extended** mostra 3 livros, **Lyra Carousel** mostra 5 e **Lyra Grade** mostra 6). Em temas de uma capa, trocar o livro do Início (por exemplo, deslizando para a esquerda ou segurando **Confirmar**) alterna entre o livro atual e até dois livros fixados; com um livro fixado, o livro lido anteriormente permanece no ciclo.
-- **Fixar a partir do Início:** em qualquer tema de Início, mantenha a capa de um livro pressionada (ou, em temas com várias capas sem toque, segure **Confirmar** no livro selecionado) para abrir **Fixar no topo** / **Desafixar**, **Marcar como concluído** e **Remover dos Livros recentes** sem sair do Início.
+- **Tela Início:** **Continuar lendo** ainda abre o livro que você leu mais recentemente. Livros fixados aparecem logo depois dele na estante, nos cartões e na lista **A seguir** dos temas FluiDez.
+- **Fixar a partir do Início:** em qualquer tema de Início, mantenha a capa de um livro pressionada (ou, em leitores sem toque, segure **Confirmar** no livro selecionado) para abrir **Fixar no topo** / **Desafixar**, **Marcar como concluído** e **Remover dos Livros recentes** sem sair do Início.
 
 ### 3.4.1 Notícias
 
-**Notícias** monta um jornal do dia em forma de livro, só com texto, a partir dos sites que você escolher. O atalho aparece na tela Início quando há pelo menos uma fonte cadastrada, inclusive na barra de ícones do tema Cover Grid.
+**Notícias** monta um jornal do dia em forma de livro, só com texto, a partir dos sites que você escolher. O atalho aparece na tela Início quando há pelo menos uma fonte cadastrada: na barra de ícones e na linha **Notícias**, que mostra se a edição de hoje já está pronta.
 
 - **Cadastrar fontes:** com o leitor no portal web, abra `http://fluidez.local/news` (página **Notícias**). Adicione até 16 feeds RSS ou Atom, ou escolha entre as sugestões. Cada fonte pode ter assuntos próprios e a opção **Texto completo do site**.
 - **Abrir ou atualizar:** toque em **Notícias** no Início. Se já existe uma edição, o leitor pergunta se você quer **Abrir a edição** salva (sem Wi-Fi) ou **Atualizar agora**. Ao atualizar, ele se conecta ao Wi-Fi, baixa as matérias de cada fonte, monta a edição e a abre. A capa traz a data, a hora da atualização e a lista de fontes; fontes que não puderam ser baixadas aparecem nela como não atualizadas.
@@ -258,16 +258,12 @@ conforme o modelo do aparelho e a compilação.
   - "FluiDez Cartões" - o tema próprio do FluiDez em cartões: um cartão grande com a capa e o progresso do livro atual, três cartões com tempo de leitura, dias seguidos e livros concluídos, e as capas recentes
   - "FluiDez Fluxo" - o tema próprio do FluiDez só com texto: título grande, autor, progresso e a lista **A seguir**. Não lê nenhuma capa do cartão, por isso é a tela Início mais rápida
 
-  Nos três temas FluiDez, o menu fica numa barra de ícones no rodapé. O nome do item selecionado aparece logo acima da barra.
-  - "Clássico" - o tema original
-  - "Minimal" - um tema minimalista com capa grande do livro
-  - "Painel" - layout de início no estilo painel, com estatísticas de leitura ao lado da capa; os rótulos encolhem ou quebram linha para que o texto nunca cubra o livro
-  - "Lyra" - um tema com ícones simples destacando o livro atual
-  - "Lyra Extended" - Lyra, mas mostra 3 livros em vez de 1 na **[tela Início](#31-tela-início)**
-  - "Lyra Carousel" - layout inicial Lyra em carrossel, com até 5 livros
-  - "Lyra Grade" - menu de ícones do Lyra Carousel com uma grade 3x2 de 6 livros (atual, fixados e recentes), cada um com barra de progresso e fita nos fixados
-  - "RoundedRaff" - um tema arredondado com estilo visual adicional
-  - "Cover Grid" (aparelhos com PSRAM, como Sticky e X4 Pro) - mostra o livro atual e até seis outras capas; toque em uma capa para abrir o livro
+  Nos três temas FluiDez, o menu fica numa barra de ícones no rodapé. O nome do item selecionado aparece logo acima da barra. Os três também mostram:
+  - "Bom dia", "Boa tarde" ou "Boa noite" e a data de hoje no topo, depois que o relógio do leitor é acertado
+  - a faixa da semana, com os sete dias: os dias em que você leu ficam preenchidos e o dia de hoje tem um anel em volta
+  - com fontes de **[Notícias](#341-notícias)** cadastradas, uma linha com a situação da edição ("Edição de hoje pronta" ou a data da última). Toque nela para abrir a edição de hoje; se ela ainda não existe, o leitor pergunta se você quer abrir a última ou atualizar agora
+
+  Os temas antigos (Clássico, Minimal, Painel, Lyra, Lyra Extended, Lyra Carousel, Lyra Grade, RoundedRaff e Cover Grid) saíram do FluiDez. Ao atualizar, quem usava um deles passa para o tema FluiDez mais parecido: os de várias capas viram **FluiDez Cartões**, o Clássico vira **FluiDez Fluxo** e os demais viram **FluiDez Estante**.
 
   Temas que mostram estatísticas de leitura as ocultam enquanto **Registrar estatísticas de leitura** estiver desligado.
 

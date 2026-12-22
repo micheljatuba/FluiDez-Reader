@@ -49,6 +49,8 @@ class HomeActivity final : public Activity {
   bool hasClippings = false;
   bool hasOpdsServers = false;
   bool hasNewsFeeds = false;
+  // Newest News edition (FluiDez themes show its status on Home).
+  std::string latestNewsEdition;
   bool minimalMenuOpen = false;
   bool minimalSuppressInitialFrontRelease = false;
   bool homeBookSwapLongPressHandled = false;
@@ -109,6 +111,7 @@ class HomeActivity final : public Activity {
   void onFileTransferOpen();
   void onOpdsBrowserOpen();
   void onNewsOpen();
+  void onNewsRowTapped();
   void onReadingStatsOpen();
   void onSavedItemsOpen();
 

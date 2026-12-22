@@ -53,9 +53,9 @@ Três temas próprios, feitos para a tela de tinta eletrônica: contraste alto, 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/fluidez/home-estante.png" alt="Tema FluiDez Estante: capa de Dom Casmurro, anel de progresso em 38%, botão Continuar e uma estante com as lombadas de seis livros" width="240"><br><sub><b>Estante</b> (padrão)</sub></td>
-    <td align="center"><img src="docs/images/fluidez/home-cartoes.png" alt="Tema FluiDez Cartões: cartão com o livro atual, cartões com 12 h de leitura, 9 dias seguidos e 7 livros concluídos, e capas recentes" width="240"><br><sub><b>Cartões</b></sub></td>
-    <td align="center"><img src="docs/images/fluidez/home-fluxo.png" alt="Tema FluiDez Fluxo: título do livro atual, barra de progresso, tempo restante e a lista A seguir com cinco livros" width="240"><br><sub><b>Fluxo</b></sub></td>
+    <td align="center"><img src="docs/images/fluidez/home-estante.png" alt="Tema FluiDez Estante: Boa tarde e a data no topo, capa de Dom Casmurro, anel de progresso em 38%, botão Continuar, os dias da semana, a linha Notícias com a edição de hoje e uma estante com as lombadas de seis livros" width="240"><br><sub><b>Estante</b> (padrão)</sub></td>
+    <td align="center"><img src="docs/images/fluidez/home-cartoes.png" alt="Tema FluiDez Cartões: Boa tarde e a data no topo, cartão com o livro atual, cartões com 12 h de leitura, 9 dias seguidos e 7 livros concluídos, os dias da semana, a linha Notícias e capas recentes" width="240"><br><sub><b>Cartões</b></sub></td>
+    <td align="center"><img src="docs/images/fluidez/home-fluxo.png" alt="Tema FluiDez Fluxo: Boa tarde e a data no topo, título do livro atual, barra de progresso, tempo restante, a linha Notícias, a lista A seguir com cinco livros e os dias da semana" width="240"><br><sub><b>Fluxo</b></sub></td>
   </tr>
 </table>
 
@@ -63,7 +63,13 @@ Três temas próprios, feitos para a tela de tinta eletrônica: contraste alto, 
 - **Cartões:** o livro atual, o tempo de leitura, os dias seguidos e os livros concluídos, cada um no seu cartão, mais as capas recentes.
 - **Fluxo:** só texto, sem ler nenhuma capa. É o *Início* mais rápido de todos.
 
-Troque em **Configurações > Tela > Tema da interface**. Quem já usa outro tema continua com ele depois de atualizar.
+Nos três temas:
+
+- **Saudação e data:** "Bom dia", "Boa tarde" ou "Boa noite" e o dia de hoje no topo, depois que o relógio do leitor é acertado.
+- **Esta semana:** os sete dias da semana, com os dias em que você leu preenchidos e o dia de hoje marcado com um anel. Aparece quando **Registrar estatísticas de leitura** está ligado.
+- **Notícias em destaque:** com fontes de notícias cadastradas, uma linha mostra se a edição de hoje está pronta ou a data da última. Toque nela para abrir a edição de hoje ou escolher entre abrir a última e atualizar.
+
+Troque em **Configurações > Tela > Tema da interface**. O FluiDez agora tem só os seus três temas: quem usava um tema antigo passa sozinho para o mais parecido depois de atualizar (Lyra Extended, Lyra Carousel, Lyra Grade e Cover Grid viram **Cartões**, Clássico vira **Fluxo** e os demais viram **Estante**).
 
 ### Qualquer imagem na tela de repouso
 
@@ -86,12 +92,10 @@ Imagens do simulador do X4 Pro, com a interface em português. Os livros de exem
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/fluidez/home-grid.png" alt="Início no tema Lyra Grade, com seis livros, barras de progresso e fitas nos livros fixados" width="200"><br><sub>Início (Lyra Grade)</sub></td>
-    <td align="center"><img src="docs/images/fluidez/home-carousel.png" alt="Início no tema Lyra Carousel, com a capa de Dom Casmurro em destaque" width="200"><br><sub>Início (Lyra Carousel)</sub></td>
     <td align="center"><img src="docs/images/fluidez/reader.png" alt="Primeira página do capítulo I de Dom Casmurro" width="200"><br><sub>Leitura</sub></td>
+    <td align="center"><img src="docs/images/fluidez/stats.png" alt="Estatísticas de leitura de todos os livros, por hora do dia e dia da semana" width="200"><br><sub>Estatísticas de leitura</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/fluidez/stats.png" alt="Estatísticas de leitura de todos os livros, por hora do dia e dia da semana" width="200"><br><sub>Estatísticas de leitura</sub></td>
     <td align="center"><img src="docs/images/fluidez/settings.png" alt="Aba Sistema das Configurações, com a versão do FluiDez Reader no rodapé" width="200"><br><sub>Configurações</sub></td>
     <td align="center"><img src="docs/images/fluidez/sleep.png" alt="Tela de repouso com o logotipo do FluiDez Reader" width="200"><br><sub>Tela de repouso</sub></td>
   </tr>
@@ -102,12 +106,8 @@ Imagens do simulador do X4 Pro, com a interface em português. Os livros de exem
 ### Início e biblioteca
 
 - **Notícias, temas FluiDez e imagem de repouso própria:** veja os [destaques](#destaques).
-- **Notícias em todos os temas:** o atalho aparece no *Início* quando há fontes cadastradas, inclusive na barra de ícones do tema Cover Grid.
 - **Livros fixados:** fixe até seis livros no topo de *Livros recentes*. Eles ficam na ordem em que foram fixados, logo depois de *Continuar lendo*, e continuam na lista quando livros mais antigos ou concluídos saem dela.
 - **Menu do livro no Início:** segure a capa de um livro para *Fixar no topo* ou *Desafixar*, *Marcar como concluído* ou *Remover dos Livros recentes*, sem sair do *Início*. Em leitores sem toque, segure *Confirmar* sobre o livro selecionado.
-- **Tema Lyra Grade:** grade 3x2 com seis livros (o atual, os fixados e os recentes), cada um com barra de progresso e uma fita nos fixados.
-- **Lyra Carousel:** mostra até cinco livros, dois de cada lado da capa selecionada.
-- **Painel:** estatísticas com rótulos curtos e maiores ("Leitura", "Restante", "Previsão") que quebram linha em vez de serem cortados, em um layout que não invade a capa, o título nem o rodapé.
 
 ### E mais
 

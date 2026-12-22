@@ -4,6 +4,11 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+- **Só os temas FluiDez:** o menu **Tema da interface** agora tem apenas **Estante**, **Cartões** e **Fluxo**. Quem usava um tema antigo passa sozinho para o mais parecido: Lyra Extended, Lyra Carousel, Lyra Grade e Cover Grid viram **Cartões**, Clássico vira **Fluxo** e os demais viram **Estante**.
+- **Saudação e data no Início:** os três temas mostram "Bom dia", "Boa tarde" ou "Boa noite" e o dia de hoje no topo, depois que o relógio do leitor é acertado.
+- **Esta semana:** uma faixa com os sete dias mostra em quais você leu e marca o dia de hoje (com **Registrar estatísticas de leitura** ligado).
+- **Notícias em destaque:** com fontes cadastradas, o Início mostra se a edição de hoje está pronta ou a data da última. Um toque abre a edição de hoje ou pergunta se você quer abrir a última ou atualizar.
+
 ## [v1.6-fluidez25] - 2026-12-01
 
 - **Notícias, navegação nova:** cada matéria virou um capítulo do livro. Logo abaixo do título e no fim do texto há **« Outras matérias** e **Próxima matéria »**, e virar a página no fim de uma matéria já abre a próxima. Em qualquer página, o botão **Voltar** sobe para o índice da fonte e a aba de capítulos do menu do leitor mostra a edição inteira. O rodapé mostra o título da matéria que você está lendo.

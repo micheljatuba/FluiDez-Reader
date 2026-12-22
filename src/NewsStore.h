@@ -49,6 +49,8 @@ class NewsStore : public PersistableStore<NewsStore> {
   static std::vector<std::string> editionPaths();
   // Newest edition, or empty when there is none.
   static std::string latestEditionPath();
+  // An edition's date as yyyymmdd, read from its name; 0 when it has none.
+  static uint32_t editionDay(const std::string& path);
   void toJson(JsonDocument& doc) const;
   bool fromJson(JsonVariantConst doc);
   bool loadFromFile();

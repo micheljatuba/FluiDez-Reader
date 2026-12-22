@@ -624,6 +624,26 @@ class FluiDezSettings : public PersistableStore<FluiDezSettings> {
   uint8_t swapLibraryFileBrowser = 0;
   bool supportsLibraryFileBrowserSwap() const { return uiTheme == MINIMAL || uiTheme == DASHBOARD; }
   bool isFluiDezTheme() const { return uiTheme >= FLUIDEZ_FLUXO && uiTheme <= FLUIDEZ_SHELF; }
+  // Only the FluiDez themes are offered. Maps any stored theme to the closest
+  // one: multi-cover Homes to Cartões, the text-only Classic to Fluxo and the
+  // rest (one cover) to Estante.
+  static uint8_t fluiDezThemeFor(const uint8_t theme) {
+    switch (theme) {
+      case FLUIDEZ_FLUXO:
+      case FLUIDEZ_CARDS:
+      case FLUIDEZ_SHELF:
+        return theme;
+      case LYRA_3_COVERS:
+      case LYRA_CAROUSEL:
+      case LYRA_GRID:
+      case COVER_GRID:
+        return FLUIDEZ_CARDS;
+      case CLASSIC:
+        return FLUIDEZ_FLUXO;
+      default:
+        return FLUIDEZ_SHELF;
+    }
+  }
   bool isLibraryFileBrowserSwapped() const { return supportsLibraryFileBrowserSwap() && swapLibraryFileBrowser; }
   // Recently Opened layout in Library; keep the original raw values for older settings.
   uint8_t recentBooksView = RECENT_BOOKS_LIST;
