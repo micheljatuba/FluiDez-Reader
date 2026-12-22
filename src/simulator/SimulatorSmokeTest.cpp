@@ -35,9 +35,9 @@
 #include "DeviceCapabilities.h"
 #include "FluiDezSettings.h"
 #include "MappedInputManager.h"
+#include "NewsStore.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
-#include "NewsStore.h"
 #include "SettingsList.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
@@ -1641,9 +1641,11 @@ class SimulatorSmokeTest {
       }
       if (getCurrentLocalReadingStatsDateTime(today)) {
         char edition[96];
-        snprintf(edition, sizeof(edition), "%s/Not\xC3\xAD" "cias %04u-%02u-%02u.epub", NewsStore::EDITIONS_DIR,
-                 static_cast<unsigned>(today.date.year), static_cast<unsigned>(today.date.month),
-                 static_cast<unsigned>(today.date.day));
+        snprintf(edition, sizeof(edition),
+                 "%s/Not\xC3\xAD"
+                 "cias %04u-%02u-%02u.epub",
+                 NewsStore::EDITIONS_DIR, static_cast<unsigned>(today.date.year),
+                 static_cast<unsigned>(today.date.month), static_cast<unsigned>(today.date.day));
         Storage.ensureDirectoryExists(NewsStore::EDITIONS_DIR);
         if (!Storage.writeFile(edition, "FluiDez News fixture")) fail("Cannot create FluiDez News edition fixture");
       }

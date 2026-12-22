@@ -515,8 +515,8 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   const int labelH = renderer.getLineHeight(SMALL_FONT_ID) + 6;
   // Only as many "Up next" rows as fit; the lead book is always shown above.
   const int fittingRows = (listBottom - y - labelH) / 40;
-  const int visible = std::min({static_cast<int>(recentBooks.size()), FluiDezMetrics::fluxo.homeRecentBooksCount,
-                                fittingRows + 1});
+  const int visible =
+      std::min({static_cast<int>(recentBooks.size()), FluiDezMetrics::fluxo.homeRecentBooksCount, fittingRows + 1});
   if (visible <= 1) return;
 
   drawSectionLabel(renderer, x, y, tr(STR_FLUIDEZ_UP_NEXT));
@@ -602,8 +602,7 @@ void FluiDezCardsTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   constexpr int recentSlots = 3;
   const int slotW = (w - (recentSlots - 1) * gap) / recentSlots;
   // Recents grow into the room left above the dock, keeping a caption line.
-  const int recentH =
-      std::clamp(rect.y + rect.height - recentsY - renderer.getLineHeight(UI_10_FONT_ID) - 16, 90, 170);
+  const int recentH = std::clamp(rect.y + rect.height - recentsY - renderer.getLineHeight(UI_10_FONT_ID) - 16, 90, 170);
   const int recentCoverW = recentH * 2 / 3;
   auto recentRect = [&](const int slot) { return Rect{x + slot * (slotW + gap), recentsY, slotW, recentH}; };
 

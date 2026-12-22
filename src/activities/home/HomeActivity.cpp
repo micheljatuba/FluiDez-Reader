@@ -2159,7 +2159,8 @@ void HomeActivity::loop() {
       int tapX = 0;
       int tapY = 0;
       int buttonId = -1;
-      if (activate && SETTINGS.isFluiDezTheme() && FluiDezTheme::hasNewsRow() && mappedInput.wasScreenTapped(tapX, tapY) &&
+      if (activate && SETTINGS.isFluiDezTheme() && FluiDezTheme::hasNewsRow() &&
+          mappedInput.wasScreenTapped(tapX, tapY) &&
           TouchRegistry::getInstance().hitTest(tapX, tapY, TouchRegistry::Button, buttonId) &&
           buttonId == FluiDezTheme::kNewsTouchId) {
         onNewsRowTapped();

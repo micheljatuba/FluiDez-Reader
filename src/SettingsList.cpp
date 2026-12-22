@@ -36,8 +36,8 @@ const std::vector<SettingInfo>& getBaseSettingsList() {
                             StrId::STR_CAT_DISPLAY));
     add(SettingInfo::Enum(
             StrId::STR_UI_THEME, &FluiDezSettings::uiTheme,
-            {StrId::STR_THEME_FLUIDEZ_SHELF, StrId::STR_THEME_FLUIDEZ_CARDS, StrId::STR_THEME_FLUIDEZ_FLUXO},
-            "uiTheme", StrId::STR_CAT_DISPLAY)
+            {StrId::STR_THEME_FLUIDEZ_SHELF, StrId::STR_THEME_FLUIDEZ_CARDS, StrId::STR_THEME_FLUIDEZ_FLUXO}, "uiTheme",
+            StrId::STR_CAT_DISPLAY)
             .withEnumRawValues({FluiDezSettings::UI_THEME::FLUIDEZ_SHELF, FluiDezSettings::UI_THEME::FLUIDEZ_CARDS,
                                 FluiDezSettings::UI_THEME::FLUIDEZ_FLUXO}));
     add(SettingInfo::Toggle(StrId::STR_SWAP_LIBRARY_FILE_BROWSER, &FluiDezSettings::swapLibraryFileBrowser,
