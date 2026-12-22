@@ -4,6 +4,8 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+## [v1.6-fluidez26] - 2026-12-22
+
 - **Só os temas FluiDez:** o menu **Tema da interface** agora tem apenas **Estante**, **Cartões** e **Fluxo**. Quem usava um tema antigo passa sozinho para o mais parecido: Lyra Extended, Lyra Carousel, Lyra Grade e Cover Grid viram **Cartões**, Clássico vira **Fluxo** e os demais viram **Estante**.
 - **Saudação e data no Início:** os três temas mostram "Bom dia", "Boa tarde" ou "Boa noite" e o dia de hoje no topo, depois que o relógio do leitor é acertado.
 - **Esta semana:** uma faixa com os sete dias mostra em quais você leu e marca o dia de hoje (com **Registrar estatísticas de leitura** ligado).

@@ -6,6 +6,8 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez26] - 2026-12-22
+
 ### Changed
 
 - Theme picker offers only the FluiDez themes (Estante, Cartões, Fluxo). Settings migrate any other stored theme on load (JSON and legacy binary): multi-cover Homes (Lyra Extended, Lyra Carousel, Lyra Grade, Cover Grid) to Cartões, Classic to Fluxo, the rest to Estante (`FluiDezSettings::fluiDezThemeFor`). The other themes' code stays for now.
