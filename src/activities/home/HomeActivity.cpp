@@ -10,6 +10,7 @@
 #include <I18n.h>
 #include <Memory.h>
 #include <MemoryBudget.h>
+#include <NewsHistory.h>
 #include <Serialization.h>
 #include <Utf8.h>
 #include <Xtc.h>
@@ -1038,7 +1039,7 @@ void HomeActivity::loadGridTileProgress() {
     }
     if (!recentBooks.empty()) FluiDezTheme::setLeadBookStats(loadRecentBookStats(recentBooks.front()));
     latestNewsEdition = hasNewsFeeds ? NewsStore::latestEditionPath() : std::string();
-    FluiDezTheme::setHomeNews(hasNewsFeeds, NewsStore::editionDay(latestNewsEdition));
+    FluiDezTheme::setHomeNews(hasNewsFeeds, news::editionDay(latestNewsEdition));
     return;
   }
   if (static_cast<FluiDezSettings::UI_THEME>(SETTINGS.uiTheme) != FluiDezSettings::UI_THEME::LYRA_GRID) {
@@ -2572,7 +2573,7 @@ void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
 void HomeActivity::onNewsRowTapped() {
   // Today's edition opens straight away; otherwise offer to open or update.
   ReadingStatsDateTime now;
-  const uint32_t editionDay = NewsStore::editionDay(latestNewsEdition);
+  const uint32_t editionDay = news::editionDay(latestNewsEdition);
   if (editionDay != 0 && halClock.isAvailable() && SETTINGS.clockDateHasBeenSynced &&
       getCurrentLocalReadingStatsDateTime(now) &&
       editionDay == static_cast<uint32_t>(now.date.year) * 10000u + now.date.month * 100u + now.date.day) {
@@ -2591,14 +2592,9 @@ void HomeActivity::onNewsOpen() {
     return;
   }
 
-  // Edition names start with the date: ".../Notícias 2026-11-30.epub".
-  const size_t nameStart = latest.rfind('/') + 1;
-  const size_t dateStart = latest.find(' ', nameStart);
   char date[16] = "";
-  unsigned year = 0, month = 0, day = 0;
-  if (dateStart != std::string::npos &&
-      sscanf(latest.c_str() + dateStart + 1, "%4u-%2u-%2u", &year, &month, &day) == 3) {
-    snprintf(date, sizeof(date), "%02u/%02u/%04u", day, month, year);
+  if (const unsigned day = news::editionDay(latest); day != 0) {
+    snprintf(date, sizeof(date), "%02u/%02u/%04u", day % 100, day / 100 % 100, day / 10000);
   }
   char openLabel[96];
   snprintf(openLabel, sizeof(openLabel), tr(STR_NEWS_OPEN_EDITION), date);

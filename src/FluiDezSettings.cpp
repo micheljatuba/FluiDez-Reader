@@ -597,6 +597,14 @@ bool FluiDezSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint) {
       value = SD_FONT_RANGE_ALL;
       needsResave = true;
     }
+    // Only the FluiDez themes are offered; move anyone on an older theme to the
+    // closest FluiDez layout. This has to run before the check for allowed
+    // values below, which would send every older theme to the default one.
+    if (info.valuePtr == &FluiDezSettings::uiTheme) {
+      uiTheme = fluiDezThemeFor(value);
+      if (uiTheme != value) needsResave = true;
+      continue;
+    }
     if (isSleepScreenSetting(info)) {
       const uint8_t storedDefault = sleepScreenModeToStorage(fieldDefault);
       const uint8_t storedValue = doc[info.key] | storedDefault;
@@ -771,17 +779,10 @@ bool FluiDezSettings::fromJson(JsonVariantConst doc, bool importingCrossPoint) {
       fileBrowserDisplay = clamp(doc["fileBrowserPreview"] | static_cast<uint8_t>(FILE_BROWSER_DISPLAY_1_LINE),
                                  FILE_BROWSER_DISPLAY_COUNT, FILE_BROWSER_DISPLAY_1_LINE);
       needsResave = true;
-    } else if (uiTheme == MINIMAL) {
+    } else if ((doc["uiTheme"] | static_cast<uint8_t>(FLUIDEZ_SHELF)) == MINIMAL) {
       fileBrowserDisplay = FILE_BROWSER_DISPLAY_2_LINES;
       needsResave = true;
     }
-  }
-
-  // Only the FluiDez themes are offered; move anyone on an older theme to the
-  // closest FluiDez layout.
-  if (!isFluiDezTheme()) {
-    uiTheme = fluiDezThemeFor(uiTheme);
-    needsResave = true;
   }
 
   if (migrateLegacyTiltMode) {
@@ -1121,11 +1122,8 @@ bool FluiDezSettings::loadFromBinaryFile() {
     readAndValidate(inputFile, sleepScreenCoverFilter, SLEEP_SCREEN_COVER_FILTER_COUNT);
     if (++settingsRead >= fileSettingsCount) break;
     {
-      // Older builds wrote uiTheme via raw readPod, so any byte (including
-      // values that were briefly assigned to themes that are not currently
-      // exposed) may be on disk. Map anything outside the active theme count
-      // to LYRA so the migration is deterministic instead of leaning on
-      // readAndValidate's no-op-on-invalid behaviour.
+      // Older builds wrote uiTheme via raw readPod, so any byte may be on disk.
+      // Every value maps to a FluiDez theme, unknown ones to Estante.
       uint8_t rawTheme = LYRA;
       serialization::readPod(inputFile, rawTheme);
       uiTheme = fluiDezThemeFor(rawTheme);

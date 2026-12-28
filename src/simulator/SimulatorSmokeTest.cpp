@@ -59,7 +59,9 @@
 #include "activities/util/FrontlightPanelActivity.h"
 #include "components/HeaderDate.h"
 #include "components/TouchHeaderBackButton.h"
+#include "components/TouchRegistry.h"
 #include "components/UITheme.h"
+#include "components/themes/fluidez/FluiDezTheme.h"
 #include "simulator/SimulatorHomeKeyInput.h"
 #include "util/ButtonShortcutController.h"
 
@@ -1619,40 +1621,115 @@ class SimulatorSmokeTest {
       RECENT_BOOKS.addOrUpdateBook(path, book.title, book.author, thumbTemplate, RecentBook::CoverState::Unknown);
     }
 
-    if (demo) {
-      GlobalReadingStats global;
-      global.totalReadingSeconds = (12 * 60 + 40) * 60;
-      global.totalSessions = 48;
-      global.completedBooks = 7;
-      // Nine consecutive reading days ending today (or on the newest history
-      // day when the simulator has no clock).
-      ReadingStatsDateTime today;
-      global.readingHistoryAnchorDay =
-          getCurrentLocalReadingStatsDateTime(today) ? readingStatsDayIndex(today.date) : 1;
-      global.readingHistoryBits[0] = 0xFF;
-      global.readingHistoryBits[1] = 0x01;
-      global.save();
+    GlobalReadingStats global;
+    global.totalReadingSeconds = (12 * 60 + 40) * 60;
+    global.totalSessions = 48;
+    global.completedBooks = 7;
+    // Nine consecutive reading days ending today (or on the newest history
+    // day when the simulator has no clock).
+    ReadingStatsDateTime today;
+    const bool hasClock = getCurrentLocalReadingStatsDateTime(today);
+    global.readingHistoryAnchorDay = hasClock ? readingStatsDayIndex(today.date) : 1;
+    global.readingHistoryBits[0] = 0xFF;
+    global.readingHistoryBits[1] = 0x01;
+    global.save();
 
-      // Greeting, week and today's News edition on Home.
-      SETTINGS.clockDateHasBeenSynced = true;
-      if (!Storage.writeFile(NewsStore::getFilePath(),
-                             R"({"feeds":[{"name":"Jornal da Serra","url":"http://127.0.0.1/feed.xml"}]})")) {
-        fail("Cannot create FluiDez News fixture");
-      }
-      if (getCurrentLocalReadingStatsDateTime(today)) {
-        char edition[96];
-        snprintf(edition, sizeof(edition),
-                 "%s/Not\xC3\xAD"
-                 "cias %04u-%02u-%02u.epub",
-                 NewsStore::EDITIONS_DIR, static_cast<unsigned>(today.date.year),
-                 static_cast<unsigned>(today.date.month), static_cast<unsigned>(today.date.day));
-        Storage.ensureDirectoryExists(NewsStore::EDITIONS_DIR);
-        if (!Storage.writeFile(edition, "FluiDez News fixture")) fail("Cannot create FluiDez News edition fixture");
-      }
+    // Greeting, week and today's News edition on Home.
+    SETTINGS.clockDateHasBeenSynced = true;
+    if (!Storage.writeFile(NewsStore::getFilePath(),
+                           R"({"feeds":[{"name":"Jornal da Serra","url":"http://127.0.0.1/feed.xml"}]})")) {
+      fail("Cannot create FluiDez News fixture");
+    }
+    if (hasClock) {
+      char edition[96];
+      snprintf(edition, sizeof(edition),
+               "%s/Not\xC3\xAD"
+               "cias %04u-%02u-%02u.epub",
+               NewsStore::EDITIONS_DIR, static_cast<unsigned>(today.date.year), static_cast<unsigned>(today.date.month),
+               static_cast<unsigned>(today.date.day));
+      Storage.ensureDirectoryExists(NewsStore::EDITIONS_DIR);
+      if (!Storage.writeFile(edition, "FluiDez News fixture")) fail("Cannot create FluiDez News edition fixture");
     }
     SETTINGS.trackReadingStats = 1;
     SETTINGS.uiTheme = FluiDezSettings::FLUIDEZ_FLUXO;
     UITheme::getInstance().reload();
+  }
+
+  // Buttons can select every recent book Home counts, so each one has to be
+  // drawn (a drawn book registers its touch target), clear of the dock.
+  void verifyFluiDezBooksReachable(const char* name) {
+    const int expected =
+        std::min(static_cast<int>(fluidezBookPaths.size()), UITheme::getInstance().getMetrics().homeRecentBooksCount);
+    const int dockTop = renderer.getScreenHeight() - 64;
+    std::vector<bool> found(expected, false);
+    for (int y = 0; y < renderer.getScreenHeight(); y += 4) {
+      for (int x = 0; x < renderer.getScreenWidth(); x += 4) {
+        int id = -1;
+        if (!TouchRegistry::getInstance().hitTest(x, y, TouchRegistry::Cover, id)) continue;
+        if (id < 0 || id >= expected || y >= dockTop) fail("%s: book target %d at %d,%d is misplaced", name, id, x, y);
+        found[id] = true;
+      }
+    }
+    for (int id = 0; id < expected; ++id) {
+      if (!found[id]) fail("%s: book %d can be selected but is not on screen", name, id);
+    }
+
+    bool foundNews = false;
+    for (int y = 0; y < dockTop && !foundNews; y += 4) {
+      int id = -1;
+      foundNews = TouchRegistry::getInstance().hitTest(renderer.getScreenWidth() / 2, y, TouchRegistry::Button, id) &&
+                  id == FluiDezTheme::kNewsTouchId;
+    }
+    if (!foundNews) fail("%s: the News row is not on screen", name);
+  }
+
+  // Themes that left the picker load as the closest FluiDez one.
+  static void verifyThemeMigration() {
+    JsonDocument original;
+    SETTINGS.toJson(original);
+    static constexpr struct {
+      uint8_t stored;
+      uint8_t expected;
+    } cases[] = {
+        {FluiDezSettings::CLASSIC, FluiDezSettings::FLUIDEZ_FLUXO},
+        {FluiDezSettings::LYRA, FluiDezSettings::FLUIDEZ_SHELF},
+        {FluiDezSettings::LYRA_3_COVERS, FluiDezSettings::FLUIDEZ_CARDS},
+        {FluiDezSettings::ROUNDEDRAFF, FluiDezSettings::FLUIDEZ_SHELF},
+        {FluiDezSettings::LYRA_CAROUSEL, FluiDezSettings::FLUIDEZ_CARDS},
+        {FluiDezSettings::MINIMAL, FluiDezSettings::FLUIDEZ_SHELF},
+        {FluiDezSettings::DASHBOARD, FluiDezSettings::FLUIDEZ_SHELF},
+        {FluiDezSettings::LYRA_GRID, FluiDezSettings::FLUIDEZ_CARDS},
+        {FluiDezSettings::COVER_GRID, FluiDezSettings::FLUIDEZ_CARDS},
+        {FluiDezSettings::FLUIDEZ_FLUXO, FluiDezSettings::FLUIDEZ_FLUXO},
+        {FluiDezSettings::FLUIDEZ_CARDS, FluiDezSettings::FLUIDEZ_CARDS},
+        {FluiDezSettings::FLUIDEZ_SHELF, FluiDezSettings::FLUIDEZ_SHELF},
+    };
+    static_assert(sizeof(cases) / sizeof(cases[0]) == FluiDezSettings::UI_THEME_COUNT);
+    for (const auto& item : cases) {
+      // Start from a different theme so an ignored value cannot pass.
+      SETTINGS.uiTheme = item.expected == FluiDezSettings::FLUIDEZ_SHELF ? FluiDezSettings::FLUIDEZ_FLUXO
+                                                                         : FluiDezSettings::FLUIDEZ_SHELF;
+      JsonDocument stored;
+      stored.set(original);
+      stored["uiTheme"] = item.stored;
+      SETTINGS.fromJson(stored.as<JsonVariantConst>());
+      if (SETTINGS.uiTheme != item.expected) {
+        fail("Stored theme %u loaded as %u, expected %u", item.stored, SETTINGS.uiTheme, item.expected);
+      }
+    }
+
+    // Minimal listed files in two lines before that became its own setting.
+    JsonDocument minimal;
+    minimal.set(original);
+    minimal["uiTheme"] = static_cast<uint8_t>(FluiDezSettings::MINIMAL);
+    minimal.remove("fileBrowserDisplay");
+    minimal.remove("fileBrowserPreview");
+    SETTINGS.fileBrowserDisplay = FluiDezSettings::FILE_BROWSER_DISPLAY_1_LINE;
+    SETTINGS.fromJson(minimal.as<JsonVariantConst>());
+    if (SETTINGS.fileBrowserDisplay != FluiDezSettings::FILE_BROWSER_DISPLAY_2_LINES) {
+      fail("Minimal theme lost its two-line file list");
+    }
+    SETTINGS.fromJson(original.as<JsonVariantConst>());
   }
 
   void tickFileBrowserSyncReturn() {
@@ -1801,6 +1878,7 @@ class SimulatorSmokeTest {
         if (!SimulatorHomeKeyInput::verifyTimingContract()) {
           fail("Simulator Home key timing contract failed");
         }
+        verifyThemeMigration();
         verifyUpDownShortcutAvailability();
         verifySideButtonMigrationAndInput();
         verifyReaderControlsSettings();
@@ -2736,6 +2814,7 @@ class SimulatorSmokeTest {
           const char* name;
           HomeMenuItem menuItem;
           int bookIndex;  // book selected on entry; -1 keeps the lead book
+          bool longTitle = false;
         };
         static constexpr CapturePass passes[] = {
             {FluiDezSettings::FLUIDEZ_FLUXO, "fluxo", HomeMenuItem::NONE, -1},
@@ -2746,6 +2825,10 @@ class SimulatorSmokeTest {
             {FluiDezSettings::FLUIDEZ_SHELF, "estante-menu", HomeMenuItem::SETTINGS_MENU, -1},
             {FluiDezSettings::FLUIDEZ_SHELF, "estante-livro", HomeMenuItem::NONE, 2},
             {FluiDezSettings::FLUIDEZ_CARDS, "cartoes-livro", HomeMenuItem::NONE, 1},
+            // A lead title that wraps leaves the least room; keep these last.
+            {FluiDezSettings::FLUIDEZ_FLUXO, "fluxo-titulo-longo", HomeMenuItem::NONE, 5, true},
+            {FluiDezSettings::FLUIDEZ_CARDS, "cartoes-titulo-longo", HomeMenuItem::NONE, 3, true},
+            {FluiDezSettings::FLUIDEZ_SHELF, "estante-titulo-longo", HomeMenuItem::NONE, 5, true},
         };
         constexpr unsigned passCount = sizeof(passes) / sizeof(passes[0]);
         const char* outputDir = std::getenv("FLUIDEZ_SIMULATOR_SMOKE_FLUIDEZ_CAPTURES");
@@ -2761,6 +2844,7 @@ class SimulatorSmokeTest {
             for (int x = 0; x < width; ++x) std::fputc(renderer.isPixelBlack(x, y) ? 0 : 255, image);
           }
           std::fclose(image);
+          verifyFluiDezBooksReachable(passes[fluidezCapturePass].name);
         }
         if (++fluidezCapturePass == passCount) {
           LOG_INF("SMOKE", "Simulator smoke test passed: FluiDez captures");
@@ -2771,6 +2855,14 @@ class SimulatorSmokeTest {
           RenderLock lock;
           SETTINGS.uiTheme = next.theme;
           UITheme::getInstance().reload();
+        }
+        if (next.longTitle) {
+          const RecentBook lead = RECENT_BOOKS.getBooks().front();
+          RECENT_BOOKS.addOrUpdateBook(
+              lead.path,
+              "O triste fim de Policarpo Quaresma e outras histórias do Rio de Janeiro antigo, "
+              "edição comentada e ilustrada com notas",
+              lead.author, lead.coverBmpPath, lead.coverState);
         }
         const std::string initialBook =
             next.bookIndex >= 0 && next.bookIndex < static_cast<int>(fluidezBookPaths.size())

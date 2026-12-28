@@ -372,6 +372,24 @@ TEST(NewsPage, StopsAtTheWantedLength) {
   EXPECT_GE(chars, 1200u);
 }
 
+TEST(NewsEdition, ReadsTheDateFromTheFileName) {
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias 2026-11-30.epub"), 20261130u);
+  EXPECT_EQ(news::editionDay("Notícias 2027-01-02.epub"), 20270102u);
+  // Only the file name counts, not a folder that has a space or a date.
+  EXPECT_EQ(news::editionDay("/Meus livros 2020-01-01/Notícias 2026-12-28.epub"), 20261228u);
+  EXPECT_EQ(news::editionDay("/Meus livros 2020-01-01/Noticias.epub"), 0u);
+}
+
+TEST(NewsEdition, RejectsNamesWithoutAValidDate) {
+  EXPECT_EQ(news::editionDay(""), 0u);
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias.epub"), 0u);
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias hoje.epub"), 0u);
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias 2026-11.epub"), 0u);
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias 2026-13-01.epub"), 0u);
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias 2026-00-10.epub"), 0u);
+  EXPECT_EQ(news::editionDay("/Notícias/Notícias 2026-12-32.epub"), 0u);
+}
+
 TEST(NewsHistory, KeepsTodayApartFromEarlierDays) {
   news::StoryHistory history;
   history.startDay(20261130);

@@ -190,17 +190,23 @@ jobs:
           set -euo pipefail
           python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 2>&1 | tee simulator-smoke-logs/default.log
 
-      - name: Smoke X4 Pro (Classic)
+      - name: Smoke X4 Pro (Cartões)
         timeout-minutes: 3
         run: |
           set -euo pipefail
-          python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme classic 2>&1 | tee simulator-smoke-logs/classic.log
+          python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme fluidez-cards 2>&1 | tee simulator-smoke-logs/cartoes.log
 
-      - name: Smoke X4 Pro (Dashboard)
+      - name: Smoke X4 Pro (Fluxo)
         timeout-minutes: 3
         run: |
           set -euo pipefail
-          python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme dashboard 2>&1 | tee simulator-smoke-logs/dashboard.log
+          python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme fluidez-fluxo 2>&1 | tee simulator-smoke-logs/fluxo.log
+
+      - name: Check every Home item is on screen
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --fluidez-captures simulator-smoke-logs/home 2>&1 | tee simulator-smoke-logs/home.log
 
       - name: Upload simulator failure logs
         if: failure()

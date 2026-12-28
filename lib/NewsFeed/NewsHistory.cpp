@@ -1,6 +1,7 @@
 #include "NewsHistory.h"
 
 #include <algorithm>
+#include <cstdio>
 
 namespace news {
 namespace {
@@ -40,6 +41,16 @@ void readHashes(const std::string& bytes, size_t at, const size_t count, std::ve
 }
 
 }  // namespace
+
+uint32_t editionDay(const std::string& path) {
+  const size_t slash = path.rfind('/');
+  const size_t space = path.find(' ', slash == std::string::npos ? 0 : slash + 1);
+  if (space == std::string::npos) return 0;
+  unsigned year = 0, month = 0, day = 0;
+  if (sscanf(path.c_str() + space + 1, "%4u-%2u-%2u", &year, &month, &day) != 3) return 0;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return 0;
+  return year * 10000u + month * 100u + day;
+}
 
 void StoryHistory::load(const std::string& bytes) {
   day_ = 0;

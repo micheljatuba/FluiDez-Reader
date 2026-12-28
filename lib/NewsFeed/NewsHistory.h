@@ -7,6 +7,10 @@
 
 namespace news {
 
+// Date in an edition's file name as yyyymmdd, e.g. 20261130 for
+// "/Notícias/Notícias 2026-11-30.epub"; 0 when there is no valid date.
+uint32_t editionDay(const std::string& path);
+
 // Links of the stories that editions carried, as CRC-32 hashes. Stories from
 // the current day are kept apart from older ones: an update later the same
 // day rebuilds the day's edition with all of today's stories, leaving out only

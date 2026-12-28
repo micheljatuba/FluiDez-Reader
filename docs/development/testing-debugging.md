@@ -86,8 +86,9 @@ flow should also be checked in a browser against **File Transfer** on the device
 ## X4 Pro headless simulator smoke test
 
 CI's `x4-pro-simulator-smoke` job builds `x4-pro-simulator` once on Ubuntu 24.04,
-then runs the existing smoke runner with the default, Classic, and Dashboard
-themes. It is required by the aggregate **Test Status** job, alongside the
+then runs the existing smoke runner with the default (Estante), Cartões, and Fluxo
+themes, plus a `--fluidez-captures` run that fails when a Home item that can be
+selected is not on screen. It is required by the aggregate **Test Status** job, alongside the
 firmware builds, formatting, static analysis, host unit tests, and the release
 notes check (`NOVIDADES.md` needs a section for the `platformio.ini` version).
 
@@ -104,8 +105,9 @@ export PLATFORMIO_BUILD_FLAGS="-Wno-narrowing -lssl -lcrypto"
 export SDL_VIDEODRIVER=dummy
 pio run -j2 -e x4-pro-simulator
 python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120
-python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme classic
-python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme dashboard
+python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme fluidez-cards
+python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --theme fluidez-fluxo
+python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --fluidez-captures /tmp/home
 ```
 
 `PLATFORMIO_BUILD_FLAGS` adds GCC's equivalent of the configured Clang narrowing

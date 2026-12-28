@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "FluiDezFluxoLayout.h"
 #include "FluiDezSettings.h"
 #include "RecentBooksStore.h"
 #include "activities/reader/GlobalReadingStats.h"
@@ -459,7 +460,30 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   y += renderer.getLineHeight(SMALL_FONT_ID) + 8;
 
   const int titleLineH = renderer.getLineHeight(UI_12_FONT_ID);
-  for (const auto& line : renderer.wrappedText(UI_12_FONT_ID, bookTitle(lead), w, 3, EpdFontFamily::BOLD)) {
+  const int lineH10 = renderer.getLineHeight(UI_10_FONT_ID);
+  const int smallH = renderer.getLineHeight(SMALL_FONT_ID);
+  const int authorH = lead.author.empty() ? 0 : 4 + lineH10;
+  const int upNextLabelH = smallH + 6;
+  const bool showWeek = hasWeekStrip(globalStats);
+  // The week sits at the bottom of the tile, just above the dock caption.
+  const int weekY = rect.y + rect.height - kWeekStripH - 6;
+  const int contentBottom = showWeek ? weekY : rect.y + rect.height;
+  const int visible = std::min(static_cast<int>(recentBooks.size()), FluiDezMetrics::fluxo.homeRecentBooksCount);
+
+  auto titleLines = renderer.wrappedText(UI_12_FONT_ID, bookTitle(lead), w, 3, EpdFontFamily::BOLD);
+  FluiDezFluxoLayout::Request space;
+  space.height =
+      contentBottom - y - authorH - (16 + lineH10 + 4 + smallH) - (hasNewsRow() ? kNewsRowH : 0) - upNextLabelH;
+  space.titleLineH = titleLineH;
+  space.titleLines = static_cast<int>(titleLines.size());
+  space.rows = visible - 1;
+  space.news = hasNewsRow();
+  space.week = showWeek;
+  const FluiDezFluxoLayout::Fit fit = FluiDezFluxoLayout::fit(space);
+  if (fit.titleLines < space.titleLines) {
+    titleLines = renderer.wrappedText(UI_12_FONT_ID, bookTitle(lead), w, fit.titleLines, EpdFontFamily::BOLD);
+  }
+  for (const auto& line : titleLines) {
     renderer.drawText(UI_12_FONT_ID, x, y, line.c_str(), true, EpdFontFamily::BOLD);
     y += titleLineH;
   }
@@ -467,14 +491,13 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     y += 4;
     const auto author = renderer.truncatedText(UI_10_FONT_ID, lead.author.c_str(), w);
     renderer.drawText(UI_10_FONT_ID, x, y, author.c_str(), true);
-    y += renderer.getLineHeight(UI_10_FONT_ID);
+    y += lineH10;
   }
 
   y += 16;
   char percentLabel[8];
   snprintf(percentLabel, sizeof(percentLabel), "%d%%", leadProgress >= 0.0f ? percentValue(leadProgress) : 0);
   const int percentW = renderer.getTextWidth(UI_10_FONT_ID, percentLabel, EpdFontFamily::BOLD);
-  const int lineH10 = renderer.getLineHeight(UI_10_FONT_ID);
   drawProgressLine(renderer, x, y + lineH10 / 2 - 3, w - percentW - 12, 6, std::max(0.0f, leadProgress));
   renderer.drawText(UI_10_FONT_ID, x + w - percentW, y, percentLabel, true, EpdFontFamily::BOLD);
   y += lineH10 + 4;
@@ -494,7 +517,7 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     const int metaW = renderer.getTextWidth(SMALL_FONT_ID, meta);
     renderer.drawText(SMALL_FONT_ID, x + w - metaW, y, meta, true);
   }
-  y += renderer.getLineHeight(SMALL_FONT_ID);
+  y += smallH;
 
   TouchRegistry::getInstance().add(Rect{rect.x, heroTop - 6, rect.width, y - heroTop + 12}, 0, TouchRegistry::Cover);
   if (selectorIndex == 0) {
@@ -502,30 +525,18 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   }
 
   if (hasNewsRow()) {
-    y += 20;
+    y += fit.newsGap;
     y += drawNewsRow(renderer, x - 8, y, w + 8, 8);
   }
-
-  // The week sits at the bottom of the tile, just above the dock caption.
-  const int weekY = rect.y + rect.height - kWeekStripH - 6;
-  const int listBottom = hasWeekStrip(globalStats) ? weekY - 18 : rect.y + rect.height;
-  if (hasWeekStrip(globalStats)) drawWeekStrip(renderer, x, weekY, w, globalStats);
-
-  y += 26;
-  const int labelH = renderer.getLineHeight(SMALL_FONT_ID) + 6;
-  // Only as many "Up next" rows as fit; the lead book is always shown above.
-  const int fittingRows = (listBottom - y - labelH) / 40;
-  const int visible =
-      std::min({static_cast<int>(recentBooks.size()), FluiDezMetrics::fluxo.homeRecentBooksCount, fittingRows + 1});
+  if (showWeek) drawWeekStrip(renderer, x, weekY, w, globalStats);
   if (visible <= 1) return;
 
+  y += fit.listGap;
   drawSectionLabel(renderer, x, y, tr(STR_FLUIDEZ_UP_NEXT));
-  y += labelH;
+  y += upNextLabelH;
 
-  const int rowH = std::max(40, std::min(46, (listBottom - y) / (visible - 1)));
-  const int rowTextH = renderer.getLineHeight(UI_12_FONT_ID);
   for (int i = 1; i < visible; ++i) {
-    const Rect row{x - 8, y, w + 8, rowH};
+    const Rect row{x - 8, y, w + 8, fit.rowH};
     TouchRegistry::getInstance().add(row, i, TouchRegistry::Cover);
     const bool selected = selectorIndex == i;
     if (selected) {
@@ -543,11 +554,11 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
     }
     const int rightW = renderer.getTextWidth(SMALL_FONT_ID, right);
     const auto title = renderer.truncatedText(UI_12_FONT_ID, bookTitle(recentBooks[i]), row.width - rightW - 32);
-    const int textY = row.y + (row.height - rowTextH) / 2;
+    const int textY = row.y + (row.height - titleLineH) / 2;
     renderer.drawText(UI_12_FONT_ID, row.x + 8, textY, title.c_str(), !selected);
     renderer.drawText(SMALL_FONT_ID, row.x + row.width - rightW - 8,
                       row.y + (row.height - renderer.getLineHeight(SMALL_FONT_ID)) / 2, right, !selected);
-    y += rowH;
+    y += fit.rowH;
   }
 }
 
@@ -637,9 +648,11 @@ void FluiDezCardsTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
   const int tw = card.x + card.width - cardPad - tx;
   int y = card.y + cardPad + 2;
   drawSectionLabel(renderer, tx, y, tr(STR_FLUIDEZ_READING_NOW));
-  y += renderer.getLineHeight(SMALL_FONT_ID) + 6;
+  const auto titleLines = renderer.wrappedText(UI_12_FONT_ID, bookTitle(lead), tw, 3, EpdFontFamily::BOLD);
+  // Three lines would leave the author right on top of the progress bar.
+  y += renderer.getLineHeight(SMALL_FONT_ID) + (titleLines.size() >= 3 ? 1 : 6);
   const int titleH = renderer.getLineHeight(UI_12_FONT_ID);
-  for (const auto& line : renderer.wrappedText(UI_12_FONT_ID, bookTitle(lead), tw, 3, EpdFontFamily::BOLD)) {
+  for (const auto& line : titleLines) {
     renderer.drawText(UI_12_FONT_ID, tx, y, line.c_str(), true, EpdFontFamily::BOLD);
     y += titleH;
   }
