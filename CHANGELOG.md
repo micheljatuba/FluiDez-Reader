@@ -6,6 +6,8 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez28] - 2026-12-28
+
 ### Changed
 
 - `simulator-X3` compiles again (the browser-sync smoke step used touch helpers without a guard), so the button-only Home can be smoke-tested. The FluiDez capture run also checks that the buttons reach every Home item, and `--home-themes` covers the three FluiDez themes, UI scale and Dark Mode.
