@@ -4,6 +4,12 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+## [v1.6-fluidez27] - 2026-12-28
+
+- **Correção no Fluxo:** com um título longo no livro atual, a lista **A seguir** escondia livros que os botões ainda selecionavam, e **Confirmar** podia abrir um livro que não estava na tela. Agora todos aparecem; se faltar espaço, o título longo termina em reticências.
+- **Correção nos temas antigos:** na versão 26, quem usava um tema antigo ia sempre para **Estante**. Agora cada um passa para o mais parecido, como prometido. Se a 26 já trocou o seu tema, escolha outro em **Tema da interface**.
+- **Cartões:** com título de três linhas, o autor não fica mais colado na barra de progresso.
+
 ## [v1.6-fluidez26] - 2026-12-22
 
 - **Só os temas FluiDez:** o menu **Tema da interface** agora tem apenas **Estante**, **Cartões** e **Fluxo**. Quem usava um tema antigo passa sozinho para o mais parecido: Lyra Extended, Lyra Carousel, Lyra Grade e Cover Grid viram **Cartões**, Clássico vira **Fluxo** e os demais viram **Estante**.

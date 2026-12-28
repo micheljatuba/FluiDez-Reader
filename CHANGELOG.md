@@ -6,6 +6,18 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+## [v1.6-fluidez27] - 2026-12-28
+
+### Changed
+
+- CI smoke-tests the three selectable themes (Estante, Cartões, Fluxo) instead of Classic and Dashboard, checks that every book Home can select and the News row are on screen, and that every stored theme value migrates. New unit tests cover the Fluxo layout budget, `readingHistoryHasDay` and `news::editionDay` (moved from `NewsStore`).
+
+### Fixed
+
+- Fluxo: with the News row, the week strip and a lead title of two or more lines, "Up next" dropped rows that button navigation could still select, so Confirm could open a book that was not on screen. All rows now fit: gaps tighten first, then the lead title loses lines (`FluiDezFluxoLayout`).
+- Theme migration: the settings loader replaced every removed theme with the default before `fluiDezThemeFor` ran, so v1.6-fluidez26 always moved older themes to Estante. The mapping now runs first. Themes already moved by v1.6-fluidez26 cannot be recovered. The two-line file list inherited from Minimal migrates again too.
+- Cartões: a three-line title keeps the author clear of the progress bar.
+
 ## [v1.6-fluidez26] - 2026-12-22
 
 ### Changed
