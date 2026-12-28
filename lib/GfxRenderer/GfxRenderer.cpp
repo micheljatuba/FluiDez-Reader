@@ -2354,7 +2354,9 @@ void GfxRenderer::invertRect(const int x, const int y, const int width, const in
 }
 
 void GfxRenderer::displayBuffer(const HalDisplay::RefreshMode refreshMode, const bool turnOffScreen) const {
-  display.displayBuffer(refreshMode, fadingFix || turnOffScreen);
+  const bool clean = cleanRefreshPending && refreshMode == HalDisplay::FAST_REFRESH;
+  cleanRefreshPending = false;
+  display.displayBuffer(clean ? HalDisplay::HALF_REFRESH : refreshMode, fadingFix || turnOffScreen);
 }
 
 size_t GfxRenderer::readFramebufferRegion(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t* dst,
@@ -3159,6 +3161,15 @@ size_t GfxRenderer::getBufferSize() const { return frameBufferSize; }
 void GfxRenderer::displayGrayscaleBase(HalDisplay::RefreshMode fallback, const bool turnOffScreen) const {
   absoluteGrayPlanes = false;
   display.displayGrayscaleBase(fallback, fadingFix || turnOffScreen);
+}
+
+bool GfxRenderer::combinesGrayscaleBase() const { return display.combinesGrayscaleBase(); }
+
+void GfxRenderer::setReaderRefresh(const bool reading, const bool pageHasImages) const {
+  const bool separateBefore = !combinesGrayscaleBase();
+  display.setReaderRefresh(reading);
+  // The single-pass text waveform has one gray; pictures need the two of the ordinary pass.
+  if (reading && pageHasImages && separateBefore && combinesGrayscaleBase()) display.setReaderRefresh(false);
 }
 
 void GfxRenderer::preconditionGrayscale() const { display.preconditionGrayscale(); }

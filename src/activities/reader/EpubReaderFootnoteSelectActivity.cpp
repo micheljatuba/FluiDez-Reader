@@ -11,6 +11,7 @@
 #include <optional>
 
 #include "MappedInputManager.h"
+#include "ReaderRefreshScope.h"
 #include "ReaderUtils.h"
 #include "components/TouchHeaderBackButton.h"
 #include "components/UITheme.h"
@@ -146,7 +147,7 @@ void EpubReaderFootnoteSelectActivity::render(RenderLock&&) {
     renderer.writeFramebufferRegion(snapshotX, snapshotY, snapshotW, snapshotH, snapshot.get());
     if (drawHighlightWithSnapshot()) {
       drawChrome();
-      renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+      ReaderUtils::displayOverPage(renderer);
       return;
     }
   }
@@ -187,5 +188,5 @@ void EpubReaderFootnoteSelectActivity::render(RenderLock&&) {
   page->render(renderer, fontId, marginLeft, marginTop, ReaderUtils::readerForegroundBlack());
   drawHighlightWithSnapshot();
   drawChrome();
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  ReaderUtils::displayOverPage(renderer);
 }

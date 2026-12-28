@@ -21,6 +21,7 @@
 #include "FluiDezSettings.h"
 #include "MappedInputManager.h"
 #include "Memory.h"
+#include "ReaderRefreshScope.h"
 #include "SdCardFontSystem.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -434,7 +435,11 @@ void DictionaryDefinitionActivity::redrawModalBackground() {
 }
 
 void DictionaryDefinitionActivity::displayModalBuffer() {
-  renderer.displayBuffer(modalCleanRefreshNeeded_ ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+  if (modalCleanRefreshNeeded_) {
+    renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+  } else {
+    ReaderUtils::displayOverPage(renderer);
+  }
   modalCleanRefreshNeeded_ = false;
 }
 
@@ -1446,7 +1451,7 @@ void DictionaryDefinitionActivity::render(RenderLock&&) {
         // Full panel push — matches DictionaryWordSelectActivity. Windowed refresh is not
         // wired up because the SDK's experimental path produces alternating black→white
         // failures on consecutive partial refreshes. Savings come from skipping page->render.
-        renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+        ReaderUtils::displayOverPage(renderer, hasModalBackground());
         prevHighlightIdx_ = currIdx;
         return;
       }

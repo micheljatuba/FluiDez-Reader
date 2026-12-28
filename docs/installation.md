@@ -31,7 +31,7 @@ não foram testados em um aparelho.
 Depois que o FluiDez Reader estiver instalado, `Configurações > Sistema > Verificar atualizações`
 baixa a versão mais nova do FluiDez Reader para o seu leitor via Wi-Fi. Uma
 versão só é oferecida quando é mais nova que a instalada, por exemplo
-`v1.6-fluidez10` sobre `1.6-fluidez9`. Antes de instalar, o leitor avisa que as
+a `29` sobre a `28`. Antes de instalar, o leitor avisa que as
 atualizações são feitas por sua conta e risco.
 
 ## Atualização de firmware do cartão SD

@@ -144,7 +144,6 @@ class MappedInputManager {
   bool wasTabTapped(int& id) const;
   bool wasTabTouchedDown(int& id) const;
   bool wasCoverTapped(int& id) const;
-  bool wasCoverTouchedDown(int& id) const;
   // Raw release edge, also true when the contact ended in a swipe or drag-off
   // (which wasScreenTapped never reports). InputSnapshot builders forward it
   // off-target so FreeInkUI routing clears its pressed-element state.
@@ -211,7 +210,6 @@ class MappedInputManager {
   constexpr bool wasTabTapped(int&) const { return false; }
   constexpr bool wasTabTouchedDown(int&) const { return false; }
   constexpr bool wasCoverTapped(int&) const { return false; }
-  constexpr bool wasCoverTouchedDown(int&) const { return false; }
   constexpr bool wasScreenTouchReleased() const { return false; }
   constexpr bool wasTapInRect(int, int, int, int) const { return false; }
   constexpr bool wasListItemTapped(int&, int, int, int, int, bool) const { return false; }

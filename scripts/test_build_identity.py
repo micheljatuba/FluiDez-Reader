@@ -1,7 +1,9 @@
 """Check that volatile build identity reaches only BuildInfo.cpp."""
 from pathlib import Path
+import os
 import runpy
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = runpy.run_path(str(ROOT / "scripts/git_branch.py"))
@@ -50,5 +52,20 @@ class BuildIdentityTest(unittest.TestCase):
                 captures.append((env.defines, scoped))
             self.assertEqual(captures[0][0], captures[1][0])
             self.assertNotEqual(captures[0][1], captures[1][1])
+
+    def test_release_builds_show_only_the_version_number(self):
+        hardware_version = MODULE["get_hardware_version"]
+        globals_ = hardware_version.__globals__
+        for name, value in (("get_fluidez_version", lambda _: "28"), ("get_git_branch", lambda _: "main")):
+            self.addCleanup(globals_.__setitem__, name, globals_[name])
+            globals_[name] = value
+        environ = {k: v for k, v in os.environ.items() if k not in ("FLUIDEZ_RELEASE_VERSION", "FLUIDEZ_RC_HASH")}
+        with mock.patch.dict(os.environ, environ, clear=True):
+            self.assertEqual(hardware_version(".", "x4-pro"), "28-x4-pro")
+            self.assertEqual(hardware_version(".", "default"), "28-dev+main")
+            os.environ["FLUIDEZ_RELEASE_VERSION"] = "v28"
+            for device in ("default", "sticky", "x4-pro", "x4-classic"):
+                self.assertEqual(hardware_version(".", device), "28")
+
 
 if __name__ == "__main__": unittest.main()

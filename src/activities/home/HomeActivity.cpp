@@ -15,6 +15,7 @@
 #include <array>
 #include <cstdio>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,7 @@
 #include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "components/themes/fluidez/FluiDezTheme.h"
+#include "news/NewsBackgroundUpdate.h"
 
 namespace {
 constexpr unsigned long HOME_BOOK_ACTIONS_LONG_PRESS_MS = 1000;
@@ -138,6 +140,21 @@ void markCoverMissing(RecentBook& book) {
   updateRecentBookCover(book);
 }
 
+// Covers whose thumbnail could not be made since the device started. Trying
+// again on every visit to Home showed the loading popup and repainted the
+// screen three times for nothing; the next start tries again.
+bool thumbnailFailedBefore(const std::string& bookPath, const bool failedNow = false) {
+  static std::array<size_t, 8> failed{};
+  static size_t next = 0;
+  const size_t hash = std::hash<std::string>{}(bookPath);
+  if (std::find(failed.begin(), failed.end(), hash) != failed.end()) return true;
+  if (failedNow) {
+    failed[next] = hash;
+    next = (next + 1) % failed.size();
+  }
+  return failedNow;
+}
+
 bool hasThumbnailPlaceholder(const std::string& coverBmpPath) {
   return coverBmpPath.find("[WIDTH]") != std::string::npos || coverBmpPath.find("[HEIGHT]") != std::string::npos;
 }
@@ -165,6 +182,26 @@ bool ensureReusableCoverPath(RecentBook& book) {
   book.coverBmpPath = reusablePath;
   updateRecentBookCover(book);
   return true;
+}
+
+// What the News row says about the last update instead of the edition's date.
+std::optional<StrId> newsStatusLabel(const NewsBackgroundUpdate::Status status) {
+  switch (status) {
+    case NewsBackgroundUpdate::Status::Running:
+      return StrId::STR_NEWS_UPDATING_BACKGROUND;
+    case NewsBackgroundUpdate::Status::NothingNew:
+      return StrId::STR_NEWS_NOTHING_NEW;
+    case NewsBackgroundUpdate::Status::NoArticles:
+      return StrId::STR_NEWS_EMPTY;
+    case NewsBackgroundUpdate::Status::NoWifi:
+      return StrId::STR_NEWS_NO_WIFI;
+    case NewsBackgroundUpdate::Status::Failed:
+      return StrId::STR_UPDATE_FAILED;
+    case NewsBackgroundUpdate::Status::Idle:
+    case NewsBackgroundUpdate::Status::Ready:
+      break;
+  }
+  return std::nullopt;
 }
 
 const char* savedItemsLabel(bool hasBookmarks, bool hasClippings) {
@@ -298,19 +335,25 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
     ensureReusableCoverPath(book);
     if (!book.coverBmpPath.empty()) {
       const std::string coverPath = UITheme::getCoverThumbPath(book.coverBmpPath, coverHeight);
-      if (coverPath.empty() || !Storage.exists(coverPath.c_str())) {
+      if ((coverPath.empty() || !Storage.exists(coverPath.c_str())) && !thumbnailFailedBefore(book.path)) {
         if (FsHelpers::hasEpubExtension(book.path)) {
           Epub epub(book.path, "/.crosspoint");
           showLoadingProgress(10 + progress * progressIncrement);
           if (!epub.load(true, true, Epub::XLocationLoadMode::Skip)) {
             LOG_ERR("HOME", "failed to load EPUB cache for thumb generation: %s", book.path.c_str());
+            thumbnailFailedBefore(book.path, true);
             coverRendered = false;
             requestUpdate();
             progress++;
             continue;
           }
-          if (!epub.generateThumbBmp(0, coverHeight, &renderer, SETTINGS.getReaderFontId()) && !epub.hasCoverImage()) {
-            markCoverMissing(book);
+          if (!epub.generateThumbBmp(0, coverHeight, &renderer, SETTINGS.getReaderFontId())) {
+            if (epub.hasCoverImage()) {
+              LOG_ERR("HOME", "failed to make cover thumbnail: %s", book.path.c_str());
+              thumbnailFailedBefore(book.path, true);
+            } else {
+              markCoverMissing(book);
+            }
           }
           coverRendered = false;
           requestUpdate();
@@ -318,7 +361,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
           Xtc xtc(book.path, "/.crosspoint");
           if (xtc.load()) {
             showLoadingProgress(10 + progress * progressIncrement);
-            xtc.generateThumbBmp(coverHeight);
+            if (!xtc.generateThumbBmp(coverHeight)) thumbnailFailedBefore(book.path, true);
             coverRendered = false;
             requestUpdate();
           }
@@ -411,8 +454,14 @@ void HomeActivity::loadHomeBookData() {
     FluiDezTheme::setHomeBookProgress(i, loadRecentBookProgress(recentBooks[i]));
   }
   if (!recentBooks.empty()) FluiDezTheme::setLeadBookStats(loadRecentBookStats(recentBooks.front()));
+  loadNewsStatus();
+}
+
+void HomeActivity::loadNewsStatus() {
+  const NewsBackgroundUpdate& update = NewsBackgroundUpdate::instance();
+  newsGeneration = update.generation();
   latestNewsEdition = hasNewsFeeds ? NewsStore::latestEditionPath() : std::string();
-  FluiDezTheme::setHomeNews(hasNewsFeeds, news::editionDay(latestNewsEdition));
+  FluiDezTheme::setHomeNews(hasNewsFeeds, news::editionDay(latestNewsEdition), newsStatusLabel(update.status()));
 }
 
 // Holding a Home cover, or Confirm on the selected book, opens its book actions (pin, finished, remove).
@@ -620,6 +669,7 @@ void HomeActivity::onExit() {
   Activity::onExit();
 
   freeCoverBuffer();
+  NewsBackgroundUpdate::instance().acknowledge();
 }
 
 bool HomeActivity::storeCoverBuffer() {
@@ -694,6 +744,24 @@ void HomeActivity::loop() {
 
   if (quickActionsPopup.handleInput(mappedInput, [this] { requestUpdate(); })) return;
 
+  if (const auto& update = NewsBackgroundUpdate::instance(); update.generation() != newsGeneration) {
+    if (update.status() == NewsBackgroundUpdate::Status::Ready) {
+      // The new edition may have replaced one of the books on this screen.
+      initialBookPath = getCurrentBookPath();
+      auto home = makeUniqueNoThrow<HomeActivity>(renderer, mappedInput, HomeMenuItem::NONE, HalDisplay::FAST_REFRESH,
+                                                  initialBookPath);
+      if (home) {
+        activityManager.replaceActivity(std::move(home));
+        return;
+      }
+      LOG_ERR("HOME", "Cannot rebuild Home after a News update");
+    }
+    RenderLock lock;
+    loadNewsStatus();
+    lock.unlock();
+    requestUpdate();
+  }
+
   const int previousHighlightedBookIdx = getHighlightedBookIndex();
   const int visibleBookCount = getVisibleRecentBookCount();
 
@@ -751,49 +819,36 @@ void HomeActivity::loop() {
     return;
   }
 
-  auto handleTouch = [&](const bool activate) {
+  // A tap opens its target directly. Moving the highlight on touch-down first
+  // cost a whole panel refresh, and the tapped screen had to wait for it.
+  auto handleTap = [&] {
     int tapX = 0;
     int tapY = 0;
     int buttonId = -1;
-    if (activate && FluiDezTheme::hasNewsRow() && mappedInput.wasScreenTapped(tapX, tapY) &&
+    if (FluiDezTheme::hasNewsRow() && mappedInput.wasScreenTapped(tapX, tapY) &&
         TouchRegistry::getInstance().hitTest(tapX, tapY, TouchRegistry::Button, buttonId) &&
         buttonId == FluiDezTheme::kNewsTouchId) {
       onNewsRowTapped();
       return true;
     }
 
-    int touchedBookIndex = -1;
-    if (activate ? mappedInput.wasCoverTapped(touchedBookIndex) : mappedInput.wasCoverTouchedDown(touchedBookIndex)) {
-      if (touchedBookIndex < 0 || touchedBookIndex >= visibleBookCount) return false;
-      const int previousSelectorIndex = selectorIndex;
-      selectorIndex = touchedBookIndex;
-      if (activate) {
-        activateSelectedHomeItem();
-      } else if (selectorIndex != previousSelectorIndex) {
-        requestUpdate();
-      }
+    int touchedIndex = -1;
+    if (mappedInput.wasCoverTapped(touchedIndex)) {
+      if (touchedIndex < 0 || touchedIndex >= visibleBookCount) return false;
+      selectorIndex = touchedIndex;
+      activateSelectedHomeItem();
       return true;
     }
-
-    int touchedMenuIndex = -1;
-    if (activate ? mappedInput.wasItemTapped(touchedMenuIndex) : mappedInput.wasItemTouchedDown(touchedMenuIndex)) {
-      if (touchedMenuIndex < 0 || touchedMenuIndex >= menuItems.size()) return false;
-      const int previousSelectorIndex = selectorIndex;
-      selectorIndex = visibleBookCount + touchedMenuIndex;
-      if (activate) {
-        activateSelectedHomeItem();
-      } else if (selectorIndex != previousSelectorIndex) {
-        requestUpdate();
-      }
+    if (mappedInput.wasItemTapped(touchedIndex)) {
+      if (touchedIndex < 0 || touchedIndex >= menuItems.size()) return false;
+      selectorIndex = visibleBookCount + touchedIndex;
+      activateSelectedHomeItem();
       return true;
     }
     return false;
   };
 
-  if (handleTouch(/*activate=*/false)) {
-    return;
-  }
-  if (handleTouch(/*activate=*/true)) {
+  if (handleTap()) {
     return;
   }
 
@@ -937,36 +992,57 @@ void HomeActivity::onNewsRowTapped() {
 }
 
 void HomeActivity::onNewsOpen() {
-  // Updating needs Wi-Fi and a restart; when an edition is already on the
-  // card, let the reader open it instead of always downloading again.
+  // When an edition is already on the card, let the reader open it instead of
+  // always downloading again.
   std::string latest = NewsStore::latestEditionPath();
-  if (latest.empty()) {
-    activityManager.goToNews();
+  const bool updating = NewsBackgroundUpdate::instance().running();
+  if (latest.empty() && !updating) {
+    updateNews();
     return;
   }
 
-  char date[16] = "";
-  if (const unsigned day = news::editionDay(latest); day != 0) {
-    snprintf(date, sizeof(date), "%02u/%02u/%04u", day % 100, day / 100 % 100, day / 10000);
+  std::vector<std::string> options;
+  options.reserve(2);
+  if (!latest.empty()) {
+    char date[16] = "";
+    if (const unsigned day = news::editionDay(latest); day != 0) {
+      snprintf(date, sizeof(date), "%02u/%02u/%04u", day % 100, day / 100 % 100, day / 10000);
+    }
+    char openLabel[96];
+    snprintf(openLabel, sizeof(openLabel), tr(STR_NEWS_OPEN_EDITION), date);
+    options.emplace_back(openLabel);
   }
-  char openLabel[96];
-  snprintf(openLabel, sizeof(openLabel), tr(STR_NEWS_OPEN_EDITION), date);
-  std::vector<std::string> options{openLabel, tr(STR_NEWS_UPDATE_NOW)};
+  options.emplace_back(updating ? tr(STR_NEWS_CANCEL_UPDATE) : tr(STR_NEWS_UPDATE_NOW));
 
   startActivityForResult(std::make_unique<OptionSelectionActivity>(renderer, mappedInput, "NewsOpen", StrId::STR_NEWS,
                                                                    std::move(options), 0, false, true, false),
-                         [this, latest = std::move(latest)](const ActivityResult& result) {
+                         [this, updating, latest = std::move(latest)](const ActivityResult& result) {
                            if (result.isCancelled) {
                              requestUpdate();
                              return;
                            }
                            const auto* selection = std::get_if<OptionSelectionResult>(&result.data);
-                           if (selection != nullptr && selection->index == 0) {
+                           if (selection != nullptr && selection->index == 0 && !latest.empty()) {
                              onSelectBook(latest);
+                           } else if (updating) {
+                             NewsBackgroundUpdate::instance().cancel();
                            } else {
-                             activityManager.goToNews();
+                             updateNews();
                            }
                          });
+}
+
+void HomeActivity::updateNews() {
+  // Without a background update this restarts into the update screen.
+  if (!NewsBackgroundUpdate::instance().start()) {
+    activityManager.goToNews();
+    return;
+  }
+  {
+    RenderLock lock;
+    loadNewsStatus();
+  }
+  requestUpdate();
 }
 
 void HomeActivity::onReadingStatsOpen() {

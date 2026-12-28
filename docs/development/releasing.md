@@ -10,21 +10,21 @@ O leitor procura atualizações na versão mais recente (*Latest*) publicada em 
 
 ## Passos
 
-1. Escolha o número da versão, por exemplo `1.6-fluidez10`, seguindo a seção "Versão depois da sincronização" de [Sincronização com o CrossInk](./upstream-sync.md). O workflow recusa números fora do formato `<versão base>-fluidez<número>`, porque o leitor não os reconheceria.
-2. Atualize `[fluidez] version` no `platformio.ini`. No [CHANGELOG](../../CHANGELOG.md), mova as entradas de `[Unreleased]` para uma seção nova, como `## [v1.6-fluidez10] - AAAA-MM-DD`. Faça o mesmo em [NOVIDADES](../../NOVIDADES.md) com as entradas de `[Próxima versão]`: essa seção, em português e escrita para quem usa o leitor, abre a página da release. Para ver o texto que vai para a página, rode `python scripts/release_notes.py 1.6-fluidez10`. O CI falha se o NOVIDADES não tiver a seção da versão do `platformio.ini`.
+1. Escolha o número da versão, somando 1 à última publicada (por exemplo `29` depois da `28`). O workflow recusa qualquer coisa que não seja um número a partir de 28, porque o leitor compara esse número para saber se há atualização. Até a `1.6-fluidez27`, a versão trazia também a base do CrossInk.
+2. Atualize `[fluidez] version` no `platformio.ini`. No [CHANGELOG](../../CHANGELOG.md), mova as entradas de `[Unreleased]` para uma seção nova, como `## [v29] - AAAA-MM-DD`. Faça o mesmo em [NOVIDADES](../../NOVIDADES.md) com as entradas de `[Próxima versão]`: essa seção, em português e escrita para quem usa o leitor, abre a página da release. Para ver o texto que vai para a página, rode `python scripts/release_notes.py 29`. O CI falha se o NOVIDADES não tiver a seção da versão do `platformio.ini`.
 3. Faça o commit em `main`, envie com `git push origin main` e espere o CI passar.
 4. Crie a tag anotada e envie apenas ela:
 
    ```sh
-   git tag -a v1.6-fluidez10 -m "FluiDez Reader v1.6-fluidez10"
-   git push origin v1.6-fluidez10
+   git tag -a v29 -m "FluiDez Reader 29"
+   git push origin v29
    ```
 
    Não use `git push --tags` (o motivo está em [Sincronização com o CrossInk](./upstream-sync.md)).
 
 5. O workflow *Release* confere se o commit está em `main` e se o NOVIDADES tem a seção da versão, compila os quatro firmwares (X4 Pro, X4 Classic, X3/X4 e Sticky), gera o plugin do Calibre (`scripts/build_calibre_plugin.py`) e publica a versão como *Latest*, com as novidades, o aviso de risco e a tabela de arquivos. A partir daí, os leitores a encontram em *Verificar atualizações*.
 
-Também é possível rodar o workflow manualmente em `main` (*Actions > Release > Run workflow*), informando a versão sem o `v`, por exemplo `1.6-fluidez10`. Nesse caso, a tag é criada na publicação.
+Também é possível rodar o workflow manualmente em `main` (*Actions > Release > Run workflow*), informando a versão sem o `v`, por exemplo `29`. Nesse caso, a tag é criada na publicação.
 
 ## Conferir a publicação
 

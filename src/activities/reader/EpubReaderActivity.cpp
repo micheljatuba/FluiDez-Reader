@@ -58,6 +58,7 @@
 #include "QrDisplayActivity.h"
 #include "QuickActions.h"
 #include "ReaderFontLoading.h"
+#include "ReaderRefreshScope.h"
 #include "ReaderUtils.h"
 #include "ReadingSessionStats.h"
 #include "RecentBooksStore.h"
@@ -870,7 +871,7 @@ void drawToastBuffer(const GfxRenderer& renderer, const char* msg) {
 
 void drawToast(const GfxRenderer& renderer, const char* msg) {
   drawToastBuffer(renderer, msg);
-  renderer.displayBuffer();
+  ReaderUtils::displayOverPage(renderer);
 }
 
 void drawPublisherPageMarkers(const GfxRenderer& renderer, const Page& page, const int contentTop,
@@ -2342,6 +2343,14 @@ void EpubReaderActivity::endGlobalSettingsEditForBookReader(void* ctx) {
   static_cast<EpubReaderActivity*>(ctx)->endGlobalSettingsEdit();
 }
 
+void EpubReaderActivity::addToRecentBooks() const {
+  // Without the state, Home would look for the missing cover on every visit.
+  const bool hasCover = epub->hasCoverImage();
+  RECENT_BOOKS.addOrUpdateBook(epub->getPath(), epub->getTitle(), epub->getAuthor(),
+                               hasCover ? epub->getThumbBmpPath() : "",
+                               hasCover ? RecentBook::CoverState::Unknown : RecentBook::CoverState::Missing);
+}
+
 void EpubReaderActivity::onEnter() {
   Activity::onEnter();
   pageLoadRetryCount = 0;
@@ -2484,13 +2493,7 @@ void EpubReaderActivity::onEnter() {
   // Save current epub as last opened epub and add to recent books
   APP_STATE.openEpubPath = epub->getPath();
   APP_STATE.saveToFile();
-  const RecentBook::CoverState coverState =
-      epub->hasCoverImage() ? RecentBook::CoverState::Unknown : RecentBook::CoverState::Missing;
-  if (!skipRecentBookUpdateOnEntry) {
-    RECENT_BOOKS.addOrUpdateBook(epub->getPath(), epub->getTitle(), epub->getAuthor(),
-                                 coverState == RecentBook::CoverState::Missing ? "" : epub->getThumbBmpPath(),
-                                 coverState);
-  }
+  if (!skipRecentBookUpdateOnEntry) addToRecentBooks();
 
   showOpeningFeedback();
   // Trigger first update
@@ -3120,7 +3123,7 @@ void EpubReaderActivity::loop() {
     if (atEndOfBook && !recentsEntryRemoved) {
       recentsEntryRemoved = RECENT_BOOKS.removeUnpinnedByPath(epub->getPath());
     } else if (!atEndOfBook && recentsEntryRemoved) {
-      RECENT_BOOKS.addOrUpdateBook(epub->getPath(), epub->getTitle(), epub->getAuthor(), epub->getThumbBmpPath());
+      addToRecentBooks();
       recentsEntryRemoved = false;
     }
   }
@@ -5749,7 +5752,7 @@ void EpubReaderActivity::setBookCompleted(bool isCompleted) {
     }
   } else {
     if (SETTINGS.removeReadBooksFromRecents) {
-      RECENT_BOOKS.addOrUpdateBook(epub->getPath(), epub->getTitle(), epub->getAuthor(), epub->getThumbBmpPath());
+      addToRecentBooks();
     }
     recentsEntryRemoved = false;
     pendingReadFolderMove = false;
@@ -5855,7 +5858,7 @@ bool EpubReaderActivity::restoreRenderModeToastRegion() {
   if (!restored) {
     return false;
   }
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  ReaderUtils::displayOverPage(renderer);
   return true;
 }
 
@@ -6868,7 +6871,6 @@ void EpubReaderActivity::render(RenderLock&& lock) {
       return;
     }
     pageLoadRetryCount = 0;
-    if (showOpeningFeedback()) renderer.clearScreen(ReaderUtils::readerBackgroundColor());
 
     // Preview pages are transient note windows, not full chapter pages with reusable footnote metadata.
     if (activeFootnotePreview) {
@@ -7429,6 +7431,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
 #endif
 
   const bool pageHasImages = page->hasImages();
+  const ReaderUtils::ReaderRefreshScope readerRefresh(renderer, updatePanel, pageHasImages);
   const bool foregroundBlack = ReaderUtils::readerForegroundBlack();
   const bool grayscaleAvailable = !renderer.isDisplayInverted();
   bool needsImageGrayscale = grayscaleAvailable && SETTINGS.imageGrayscale && pageHasImages;
@@ -7459,12 +7462,14 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   }
   const bool pageHasImagesNeedingDecode = !deferImageLoading && pageHasImages && page->hasImagesNeedingDecode();
 
-  if (updatePanel) {
-    // First-page glyph and image checks can be slower than opening the book.
-    // Clear a newly drawn popup before composing the page; no second buffer is needed.
-    if (showOpeningFeedback()) renderer.clearScreen(ReaderUtils::readerBackgroundColor());
-    openingFeedback.finish();
-  }
+  // The page is about to replace any notice, so it is too late to show one.
+  if (updatePanel) openingFeedback.finish();
+  // The single-pass text waveform drives every pixel, so a first page that replaces a menu does
+  // not need a clean refresh before it. After a notice, a picture or a wake it still gets one.
+  const bool singlePassEntry = updatePanel && pagesUntilFullRefresh == 0 && !cleanImageBasePending &&
+                               !activeFootnotePreview && !pageHasImages && needsTextGrayscale &&
+                               SETTINGS.getRefreshFrequency() > 1 && renderer.combinesGrayscaleBase() &&
+                               display.hasPlainMenuOnScreen();
 
   const auto finalizeBufferComposition = [&]() {
     drawClippingHighlights(*page, fontId, orientedMarginTop, orientedMarginLeft);
@@ -7501,7 +7506,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
                                       /*renderCachedImages=*/true, SETTINGS.imageGrayscale);
     finalizeBufferComposition();
     renderStatusBar();
-    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+    ReaderUtils::displayOverPage(renderer);
     renderer.clearScreen(ReaderUtils::readerBackgroundColor());
   }
   if (pageHasImages && !deferImageLoading) {
@@ -7581,7 +7586,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
         cleanImageBasePending = false;
       }
       if (!directImageBase) {
-        renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+        ReaderUtils::displayOverPage(renderer);
       }
       if (blankImage) {
         // Restore the composed image after legacy blanking or strong cleanup.
@@ -7594,7 +7599,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       if (needsAnyGrayscale) {
         renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
       } else {
-        renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+        ReaderUtils::displayOverPage(renderer);
       }
     } else {
       if (pendingFontDamagedToast) drawRenderModeToastBuffer(tr(STR_FONT_DAMAGED));
@@ -7608,7 +7613,12 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       pagesUntilFullRefresh = 1;
     }
   } else if (needsAnyGrayscale) {
-    if (pagesUntilFullRefresh <= 1) {
+    if (renderer.combinesGrayscaleBase()) {
+      // Only stages the page: the tiled pass below shows it together with its grays. A clean turn
+      // is part of the same waveform. The cleaning skipped on entry happens on the next turn.
+      if (singlePassEntry) pagesUntilFullRefresh = 2;
+      ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, ReaderUtils::PageRefresh::GrayscaleBase);
+    } else if (pagesUntilFullRefresh <= 1) {
       // Cleanup turns still need the stronger HALF pass, but X3 grayscale
       // overlays settle better if the OEM precondition step runs before the
       // gray planes are written.
@@ -7616,7 +7626,7 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       renderer.preconditionGrayscale();
       pagesUntilFullRefresh = SETTINGS.getRefreshFrequency();
     } else if (overlapRefresh) {
-      ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, /*async=*/true);
+      ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, ReaderUtils::PageRefresh::Async);
     } else {
       // Use the grayscale-aware base waveform so the first visible pass is
       // closer to the final anti-aliased result instead of flashing darker
@@ -7659,6 +7669,8 @@ bool EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   const bool canApplyGrayscale = needsAnyGrayscale && storedBwBuffer;
   if (needsAnyGrayscale && !storedBwBuffer) {
     LOG_ERR("ERS", "Skipping grayscale enhancement: failed to store BW backup");
+    // A panel that draws page and grays together has not shown the page yet.
+    if (renderer.combinesGrayscaleBase()) renderer.cleanupGrayscaleWithFrameBuffer();
   }
 
   // grayscale rendering

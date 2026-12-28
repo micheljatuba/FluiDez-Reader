@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <limits>
+#include <string>
 #include <vector>
 
 #include "ButtonShortcutController.h"
@@ -99,6 +100,7 @@ struct {
   bool requiresExclusiveStorageLoop() const { return exclusiveStorage; }
   bool preventAutoSleep() const { return preventSleep; }
   bool isReaderActivity() const { return true; }
+  std::string getCurrentBookPath() const { return "/books/open.epub"; }
   bool isHomeActivity() const { return false; }
   bool blocksGlobalInput() const { return modal; }
   bool handleQuickLockUnlock(QuickLockTrigger) const { return false; }
@@ -113,6 +115,21 @@ struct {
     if (busyAfterLoop) preventSleep = true;
   }
 } activityManager;
+
+class NewsBackgroundUpdate {
+ public:
+  static NewsBackgroundUpdate& instance() {
+    static NewsBackgroundUpdate update;
+    return update;
+  }
+  bool running() const { return isRunning; }
+  bool finished() const { return isFinished; }
+  void poll(const std::string& openBookPath) { polledWith.push_back(openBookPath); }
+
+  bool isRunning = false;
+  bool isFinished = false;
+  std::vector<std::string> polledWith;
+};
 
 struct {
   uint32_t getBufferSize() const { return 0; }
@@ -220,6 +237,7 @@ class MainLoopPacingTest : public testing::Test {
     clockMs = 10000;
     gpio = HalGPIO{};
     activityManager = {};
+    NewsBackgroundUpdate::instance() = {};
     SETTINGS = {};
     APP_STATE = {};
     buttonShortcutController = {};
@@ -436,6 +454,27 @@ TEST_F(MainLoopPacingTest, WorkThatBecomesBusyRestartsIdleCountdown) {
   loop();
   EXPECT_EQ(sleeps, 0U);
   EXPECT_EQ(delays, std::vector<unsigned long>({10}));
+}
+
+TEST_F(MainLoopPacingTest, BackgroundNewsPostponesSleepUntilItEnds) {
+  SETTINGS.sleepTimeoutMs = 60000;
+  clockMs = lastInputMs + 60000;
+  NewsBackgroundUpdate::instance().isRunning = true;
+  loop();
+  EXPECT_EQ(sleeps, 0U);
+
+  NewsBackgroundUpdate::instance().isRunning = false;
+  loop();
+  EXPECT_EQ(sleeps, 1U);
+}
+
+TEST_F(MainLoopPacingTest, FinishedNewsIsPolledWithTheOpenBook) {
+  loop();
+  EXPECT_TRUE(NewsBackgroundUpdate::instance().polledWith.empty());
+
+  NewsBackgroundUpdate::instance().isFinished = true;
+  loop();
+  EXPECT_EQ(NewsBackgroundUpdate::instance().polledWith, std::vector<std::string>({"/books/open.epub"}));
 }
 
 TEST_F(MainLoopPacingTest, SlowIdleFrameDoesNotPostponeSleep) {

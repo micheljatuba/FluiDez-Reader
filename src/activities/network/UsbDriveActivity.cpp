@@ -12,10 +12,12 @@
 #include "components/TouchHeaderBackButton.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "news/NewsBackgroundUpdate.h"
 #include "platform/UsbSerialJtagHandoff.h"
 
 void UsbDriveActivity::onEnter() {
   Activity::onEnter();
+  NewsBackgroundUpdate::instance().stop();
   state = State::Unsupported;
   preparing = true;
   startFailed = false;

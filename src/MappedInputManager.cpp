@@ -460,10 +460,6 @@ bool MappedInputManager::wasCoverTapped(int& id) const {
   return wasRegistryTargetTapped(TouchRegistry::Kind::Cover, id);
 }
 
-bool MappedInputManager::wasCoverTouchedDown(int& id) const {
-  return wasRegistryTargetTouchedDown(TouchRegistry::Kind::Cover, id);
-}
-
 bool MappedInputManager::wasFrontButtonHintTapped(const uint8_t buttonIndex) const {
   int id = -1;
   return wasRegistryTargetTapped(TouchRegistry::Kind::Button, id) && id == buttonIndex;

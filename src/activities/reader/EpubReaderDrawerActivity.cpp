@@ -24,6 +24,7 @@
 #include "FluiDezState.h"
 #include "MappedInputManager.h"
 #include "ReaderFontLoading.h"
+#include "ReaderRefreshScope.h"
 #include "ReaderUtils.h"
 #include "SettingsList.h"
 #include "StablePageSelectionModel.h"
@@ -3049,7 +3050,8 @@ void EpubReaderDrawerActivity::render(RenderLock&&) {
         mappedInput.mapLabels(mappedInput.withBackArrow(tr(STR_BACK)), confirmLabel, previousLabel, nextLabel);
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4, true);
   }
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  // On button devices the drawer comes with its own sample instead of the page.
+  ReaderUtils::displayOverPage(renderer, !buttonDevice && drawerEdge > 0);
   // Button menus repaint the sample on every navigation step. A grayscale pass
   // here would add a second panel refresh and flash the preview each time.
   if (!FLUIDEZ_APP_READER_SAMPLE_PREVIEW &&

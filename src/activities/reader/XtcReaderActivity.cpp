@@ -1398,7 +1398,6 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
     return;
   }
 
-  showOpeningFeedback();
   // Clear screen first
   renderer.clearScreen();
 

@@ -171,6 +171,14 @@ tests possible without desktop-control permissions:
 - `FLUIDEZ_SIM_SCREENSHOTS` saves BMP screenshots as
   `<milliseconds>:<path>`, separated by semicolons. Create the destination
   directory before running the simulator.
+- `FLUIDEZ_SIM_PANEL_MS="<fast>,<half>,<full>[,<gray>,<text>,<text-clean>]"`
+  makes every refresh take that many milliseconds, like an e-ink panel (about
+  `500,1720,2000` on an X4 Pro; the others default to `120,384,680`), and prints
+  `[PANEL] start=… end=… mode=… changed=<pixels>` for each one. Use it to count
+  what a tap costs; without it refreshes are instant. `gray` is the second pass
+  of an anti-aliased page. The X4 Pro and X4 Classic builds follow the panel
+  driver instead: a text page is a single `text` pass, its periodic clean is
+  `text-clean`, and the first fast refresh after leaving a book becomes `half`.
 - A sleep/wake test starts a fresh simulator process, matching the existing
   deep-sleep model. Set `FLUIDEZ_SIM_INPUT_SCRIPT_AFTER_WAKE` and
   `FLUIDEZ_SIM_SCREENSHOTS_AFTER_WAKE` for that second process. The

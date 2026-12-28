@@ -1,8 +1,9 @@
 """
 PlatformIO pre-build script: inject git info into version defines.
 
-  default:       1.1.0-dev+<branch>  (local development builds)
-  production:    1.1.0               (when $FLUIDEZ_RELEASE_VERSION is set)
+  default:       28-dev+<branch>     (local development builds)
+  other devices: 28-<device>         (local development builds)
+  production:    28                  (when $FLUIDEZ_RELEASE_VERSION is set)
   RC:            1.1.0-<hash>-RC      (when $FLUIDEZ_RC_HASH is set)
   test & debug:          1.2.6-<branch>+<5-char-hash>
   gh_release_rc: 1.1.0-<hash>-RC       (hash from $FLUIDEZ_RC_HASH in CI,
@@ -144,18 +145,15 @@ def get_hardware_version(project_dir, pioenv):
     if os.environ.get('FLUIDEZ_RC_HASH'):
         return get_release_candidate_version(project_dir)
 
+    # Released firmware shows only the number; its file name carries the device.
+    if os.environ.get('FLUIDEZ_RELEASE_VERSION'):
+        return get_production_version(project_dir)
+
+    base_version = get_fluidez_version(project_dir)
     if pioenv == 'default':
-        if os.environ.get('FLUIDEZ_RELEASE_VERSION'):
-            return get_production_version(project_dir)
-        base_version = get_fluidez_version(project_dir)
         branch = get_git_branch(project_dir)
         return f'{base_version}-dev+{branch}'
 
-    base_version = (
-        get_production_version(project_dir)
-        if os.environ.get('FLUIDEZ_RELEASE_VERSION')
-        else get_fluidez_version(project_dir)
-    )
     device_suffix = {'sticky': '-sticky', 'x4-pro': '-x4-pro', 'x4-classic': '-x4-classic'}[pioenv]
     return f'{base_version}{device_suffix}'
 

@@ -16,6 +16,7 @@
 #include "MappedInputManager.h"
 #include "util/QuickLockTrigger.h"
 #include "util/ScreenshotInfo.h"
+#include "util/UiRefreshPolicy.h"
 
 #ifndef portMUX_INITIALIZER_UNLOCKED
 struct portMUX_TYPE {};
@@ -129,6 +130,10 @@ class ActivityManager {
   bool continueHomeReaderUnwind();
   bool handleGlobalHomeGesture();
   bool restoreBackdropBehindCurrentOverlay();
+
+  UiRefreshPolicy uiRefreshPolicy;
+  // Chooses how the new current activity replaces the previous screen.
+  void prepareScreenChange(const RenderLock& lock);
 
  public:
   explicit ActivityManager(GfxRenderer& renderer, MappedInputManager& mappedInput)

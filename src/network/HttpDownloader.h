@@ -69,6 +69,9 @@ class HttpDownloader {
     // Opt in only for bulk WOLFSSL transfers. Reserve after request text is
     // freed; other transports and SDK builds without retention ignore this.
     bool reserveFullRecord = false;
+    // Longest wait for a server to connect or send more, WOLFSSL only; 0 keeps
+    // the default of one minute.
+    uint32_t timeoutMs = 0;
   };
 
   /**

@@ -5,7 +5,7 @@ The Release workflow opens the GitHub release page with the "## [v<version>]"
 section of NOVIDADES.md, and CI checks that the version in platformio.ini has
 one. Exits with status 1 when the section is missing or empty.
 
-Usage: python scripts/release_notes.py 1.6-fluidez10
+Usage: python scripts/release_notes.py 28
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def extract_notes(text: str, version: str) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Print the NOVIDADES.md section of a FluiDez Reader version.")
-    parser.add_argument("version", help="release version, with or without the leading v (e.g. 1.6-fluidez10)")
+    parser.add_argument("version", help="release version, with or without the leading v (e.g. 28)")
     parser.add_argument("--file", type=Path, default=DEFAULT_NOTES_FILE, help="notes file (default: NOVIDADES.md)")
     args = parser.parse_args()
 

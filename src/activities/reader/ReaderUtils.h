@@ -245,15 +245,20 @@ inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
 // Async callers must not touch the framebuffer until
 // renderer.waitRefreshComplete() and must rebuild the differential baseline
 // before the next page turn (the tiled grayscale cleanup does).
-inline void displayWithRefreshCycle(const GfxRenderer& renderer, int& pagesUntilFullRefresh, bool async = false) {
+enum class PageRefresh { Blocking, Async, GrayscaleBase };
+
+inline void displayWithRefreshCycle(const GfxRenderer& renderer, int& pagesUntilFullRefresh,
+                                    const PageRefresh request = PageRefresh::Blocking) {
   // A negative countdown is reserved for the explicit Refresh Screen shortcut.
   // Regular cadence cleanup remains a HALF refresh at 1. The X4 retains its
   // prior clean HALF waveform; other panels use their full waveform.
   const auto mode = pagesUntilFullRefresh < 0    ? manualScreenRefreshMode()
                     : pagesUntilFullRefresh <= 1 ? HalDisplay::HALF_REFRESH
                                                  : HalDisplay::FAST_REFRESH;
-  if (async) {
+  if (request == PageRefresh::Async) {
     renderer.displayBufferAsync(mode);
+  } else if (request == PageRefresh::GrayscaleBase) {
+    renderer.displayGrayscaleBase(mode);
   } else {
     renderer.displayBuffer(mode);
   }
@@ -272,6 +277,8 @@ template <typename RenderFn>
 void renderAntiAliased(GfxRenderer& renderer, RenderFn&& renderFn) {
   if (!renderer.storeBwBuffer()) {
     LOG_ERR("READER", "Failed to store BW buffer for anti-aliasing");
+    // A panel that draws page and grays together has not shown the page yet.
+    if (renderer.combinesGrayscaleBase()) renderer.cleanupGrayscaleWithFrameBuffer();
     return;
   }
 

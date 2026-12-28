@@ -46,6 +46,11 @@ public:
   void waitRefreshComplete();
   bool supportsAsyncRefresh() const;
   bool supportsAsyncGrayscaleBase() const;
+  // X4 Pro and X4 Classic: text pages of an open book take a single pass, and
+  // the first menu after them is drawn with a clean refresh, like the panel.
+  void setReaderRefresh(bool reading);
+  bool combinesGrayscaleBase() const;
+  bool hasPlainMenuOnScreen() const;
   void displayWindow(int x, int y, int w, int h);
   void refreshDisplay(RefreshMode mode = RefreshMode::FAST_REFRESH,
                       bool turnOffScreen = false);
@@ -95,6 +100,11 @@ public:
 private:
   EInkDisplay einkDisplay;
   bool inverted = false;
+  bool readerRefresh = false;
+  bool plainMenuOnScreen = false;
+  bool textPageStaged = false;
+  bool textPageClean = false;
+  bool textPageOnScreen = false;
 };
 
 extern HalDisplay display;

@@ -4,7 +4,6 @@
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <HalStorage.h>
-#include <I18n.h>
 
 #include <algorithm>
 #include <cmath>
@@ -33,6 +32,7 @@ std::array<float, FluiDezTheme::kMaxHomeBooks> gHomeBookProgress = [] {
 BookReadingStats gLeadBookStats;
 bool gShowNews = false;
 uint32_t gNewsEditionDay = 0;
+std::optional<StrId> gNewsStatus;
 
 constexpr int kSidePadding = 24;
 
@@ -141,9 +141,10 @@ void FluiDezTheme::setHomeBookProgress(const int index, const float progressPerc
 
 void FluiDezTheme::setLeadBookStats(const BookReadingStats& stats) { gLeadBookStats = stats; }
 
-void FluiDezTheme::setHomeNews(const bool show, const uint32_t editionDay) {
+void FluiDezTheme::setHomeNews(const bool show, const uint32_t editionDay, const std::optional<StrId> status) {
   gShowNews = show;
   gNewsEditionDay = editionDay;
+  gNewsStatus = status;
 }
 
 void FluiDezTheme::clearHomeData() {
@@ -151,6 +152,7 @@ void FluiDezTheme::clearHomeData() {
   gLeadBookStats = BookReadingStats{};
   gShowNews = false;
   gNewsEditionDay = 0;
+  gNewsStatus.reset();
 }
 
 bool FluiDezTheme::hasGreeting() {
@@ -233,7 +235,9 @@ int FluiDezTheme::drawNewsRow(const GfxRenderer& renderer, const int x, const in
   ReadingStatsDateTime now;
   const bool hasToday = homeNow(now);
   char status[64];
-  if (gNewsEditionDay == 0) {
+  if (gNewsStatus) {
+    snprintf(status, sizeof(status), "%s", I18n::getInstance().get(*gNewsStatus));
+  } else if (gNewsEditionDay == 0) {
     snprintf(status, sizeof(status), "%s", tr(STR_FLUIDEZ_NEWS_NONE));
   } else if (hasToday && gNewsEditionDay == yyyymmdd(now.date)) {
     snprintf(status, sizeof(status), "%s", tr(STR_FLUIDEZ_NEWS_TODAY));

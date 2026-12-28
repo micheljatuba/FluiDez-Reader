@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -414,6 +415,25 @@ bool HalDisplay::isInverted() const { return inverted; }
 
 void HalDisplay::displayBuffer(RefreshMode mode, bool turnOffScreen) {
   refreshDisplay(mode, turnOffScreen);
+  plainMenuOnScreen = !readerRefresh && !turnOffScreen && !inverted;
+}
+
+void HalDisplay::setReaderRefresh(bool reading) { readerRefresh = reading; }
+
+bool HalDisplay::combinesGrayscaleBase() const {
+#if defined(SIMULATOR_DEVICE_X4_PRO) || defined(SIMULATOR_DEVICE_X4_CLASSIC)
+  return readerRefresh && !inverted;
+#else
+  return false;
+#endif
+}
+
+bool HalDisplay::hasPlainMenuOnScreen() const {
+#if defined(SIMULATOR_DEVICE_X4_PRO)
+  return plainMenuOnScreen && !inverted;
+#else
+  return false;
+#endif
 }
 
 void HalDisplay::displayBufferAsync(RefreshMode mode) {
@@ -432,10 +452,81 @@ void HalDisplay::displayWindow(int, int, int, int) {
   refreshDisplay(RefreshMode::FAST_REFRESH, false);
 }
 
+namespace {
+enum class PanelPass { Full, Half, Fast, Gray, Text, TextClean };
+
+// FLUIDEZ_SIM_PANEL_MS="fast,half,full[,gray,text,text-clean]" makes every
+// refresh take as long as the e-ink panel does and logs it, so scripted runs
+// can count refreshes and measure how long a tap takes to show its result.
+void simulatePanelTime(const uint8_t *fb, const PanelPass pass) {
+  static const std::array<unsigned, 6> durations = [] {
+    // The last three default to what the X4 Pro's UC8179 waveforms take.
+    std::array<unsigned, 6> ms{0, 0, 0, 120, 384, 680};
+    if (const char *spec = std::getenv("FLUIDEZ_SIM_PANEL_MS"))
+      std::sscanf(spec, "%u,%u,%u,%u,%u,%u", &ms[0], &ms[1], &ms[2], &ms[3],
+                  &ms[4], &ms[5]);
+    return ms;
+  }();
+  if (durations[0] == 0)
+    return;
+
+  static std::vector<uint8_t> shown;
+  size_t changedBits = HalDisplay::BUFFER_SIZE * 8;
+  if (shown.size() == HalDisplay::BUFFER_SIZE) {
+    changedBits = 0;
+    for (size_t i = 0; i < shown.size(); ++i)
+      changedBits += static_cast<size_t>(
+          __builtin_popcount(static_cast<unsigned>(shown[i] ^ fb[i])));
+  }
+  shown.assign(fb, fb + HalDisplay::BUFFER_SIZE);
+
+  unsigned duration = durations[2];
+  const char *name = "full";
+  switch (pass) {
+  case PanelPass::Full:
+    break;
+  case PanelPass::Half:
+    duration = durations[1];
+    name = "half";
+    break;
+  case PanelPass::Fast:
+    duration = durations[0];
+    name = "fast";
+    break;
+  case PanelPass::Gray:
+    duration = durations[3];
+    name = "gray";
+    break;
+  case PanelPass::Text:
+    duration = durations[4];
+    name = "text";
+    break;
+  case PanelPass::TextClean:
+    duration = durations[5];
+    name = "text-clean";
+    break;
+  }
+  const unsigned long start = millis();
+  delay(duration);
+  std::printf("[PANEL] start=%lu end=%lu mode=%s changed=%zu\n", start, millis(),
+              name, changedBits);
+  std::fflush(stdout);
+}
+} // namespace
+
 // Called from the render task (background thread): convert framebuffer to
 // pixels and flag for present.
-void HalDisplay::refreshDisplay(RefreshMode /*mode*/, bool /*turnOffScreen*/) {
+void HalDisplay::refreshDisplay(RefreshMode mode, bool /*turnOffScreen*/) {
   const uint8_t *fb = getFrameBuffer();
+  // The panel driver cleans the first fast screen after the reader is left.
+  if (mode == FAST_REFRESH && textPageOnScreen && !readerRefresh)
+    mode = HALF_REFRESH;
+  textPageOnScreen = false;
+  textPageStaged = false;
+  plainMenuOnScreen = false;
+  simulatePanelTime(fb, mode == FAST_REFRESH   ? PanelPass::Fast
+                        : mode == HALF_REFRESH ? PanelPass::Half
+                                               : PanelPass::Full);
   snapshotBwBase(fb);
   renderBwPixels(fb);
 }
@@ -546,7 +637,18 @@ void HalDisplay::copyGrayscaleBuffers(const uint8_t *lsbBuffer,
 }
 void HalDisplay::displayGrayscaleBase(RefreshMode fallback,
                                       bool turnOffScreen) {
-  displayBuffer(fallback, turnOffScreen);
+  if (!combinesGrayscaleBase()) {
+    // The base of a picture page does not count as leaving the reader.
+    textPageOnScreen = false;
+    refreshDisplay(fallback, turnOffScreen);
+    return;
+  }
+  // A clean turn is part of the text pass, unless something else is on screen.
+  textPageClean = fallback != FAST_REFRESH && textPageOnScreen;
+  if (fallback != FAST_REFRESH && !textPageOnScreen)
+    refreshDisplay(fallback, turnOffScreen);
+  snapshotBwBase(getFrameBuffer());
+  textPageStaged = true;
 }
 void HalDisplay::preconditionGrayscale() {}
 void HalDisplay::preconditionGrayscale(uint16_t, uint16_t, uint16_t, uint16_t) {
@@ -560,6 +662,9 @@ void HalDisplay::copyGrayscaleMsbBuffers(const uint8_t *msbBuffer) {
             grayscalePreviewState.msbValid);
 }
 void HalDisplay::cleanupGrayscaleBuffers(const uint8_t *bwBuffer) {
+  // A page whose grays never came is still waiting to be shown.
+  if (textPageStaged && bwBuffer)
+    refreshDisplay(FAST_REFRESH, false);
   if (bwBuffer) {
     snapshotBwBase(bwBuffer);
   } else {
@@ -569,6 +674,16 @@ void HalDisplay::cleanupGrayscaleBuffers(const uint8_t *bwBuffer) {
   }
 }
 void HalDisplay::displayGrayBuffer(bool, const unsigned char *, bool) {
+  const uint8_t *shown = grayscalePreviewState.bwBaseValid
+                             ? grayscalePreviewState.bwBase.data()
+                             : getFrameBuffer();
+  if (shown)
+    simulatePanelTime(shown, !textPageStaged ? PanelPass::Gray
+                             : textPageClean ? PanelPass::TextClean
+                                             : PanelPass::Text);
+  textPageOnScreen = textPageStaged;
+  textPageStaged = false;
+  plainMenuOnScreen = false;
   composeGrayscalePreview();
 }
 void HalDisplay::displayFactoryGrayBuffer(bool) { composeGrayscalePreview(); }

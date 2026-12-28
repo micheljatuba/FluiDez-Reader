@@ -2,10 +2,11 @@
 
 #include <cstddef>
 
-// Orders an OTA release tag against the running FLUIDEZ_VERSION. Numeric
-// segments decide first ("v1.7-fluidez1" > "1.6-fluidez9"). FluiDez builds keep
-// the upstream base version and count their own releases after "fluidez"
-// ("1.6-fluidez8-x4-pro"), so that build number breaks numeric ties.
+// Orders an OTA release tag against the running FLUIDEZ_VERSION. Versions are a
+// single growing number ("v29" > "28-x4-pro"). Up to "1.6-fluidez27" they were
+// the upstream base version plus a build number after "fluidez": numeric
+// segments decide first, so "v28" replaces all of those, and the build number
+// breaks ties between them.
 namespace OtaVersion {
 constexpr size_t SEGMENT_COUNT = 4;
 constexpr int NO_FLUIDEZ_BUILD = -1;

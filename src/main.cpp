@@ -107,6 +107,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "components/icons/tablerFilledIcons.h"
 #include "fontIds.h"
 #include "network/UsbSerialFileTransfer.h"
+#include "news/NewsBackgroundUpdate.h"
 #ifdef SIMULATOR
 #include <SimulatorLifecycle.h>
 
@@ -376,6 +377,7 @@ using BootResume = SleepWakePolicy::Resume;
 static bool deepSleepInProgress = false;
 
 static void restartWithSilentToken() {
+  NewsBackgroundUpdate::instance().stop();
   // Capture the live state for every destination without changing wake preferences.
   silentRebootTarget |= SILENT_REBOOT_FRONTLIGHT_VALID;
   if (Frontlight.isOn()) silentRebootTarget |= SILENT_REBOOT_FRONTLIGHT_ON;
@@ -1107,6 +1109,8 @@ void enterDeepSleep(bool fromTimeout) {
     return;
   }
   HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
+  // The download winds down while the sleep screen is drawn.
+  NewsBackgroundUpdate::instance().cancel();
   APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
 
   const bool isQuickResumeSleep =
@@ -1121,6 +1125,7 @@ void enterDeepSleep(bool fromTimeout) {
   // a WiFi activity would otherwise silentRestart() here and reboot instead.
   deepSleepInProgress = true;
   activityManager.goToSleep(fromTimeout);
+  NewsBackgroundUpdate::instance().stop(/*publishFinished=*/true);
   // Reader exit may already have saved this state. Save after the sleep screen
   // appears, skipping an unchanged snapshot while still retrying failed saves.
   APP_STATE.saveToFile();
@@ -1686,6 +1691,11 @@ void loop() {
     return;
   }
 
+  NewsBackgroundUpdate& newsUpdate = NewsBackgroundUpdate::instance();
+  if (newsUpdate.finished()) {
+    newsUpdate.poll(activityManager.isReaderActivity() ? activityManager.getCurrentBookPath() : std::string{});
+  }
+
   if (!buttonShortcutController.isQuickLocked()) {
     halTiltSensor.update(SETTINGS.tiltPageTurn, SETTINGS.tiltPageTurnDirection, SETTINGS.orientation,
                          activityManager.isReaderActivity());
@@ -1807,7 +1817,8 @@ void loop() {
       return;
     }
     const unsigned long sleepTimeoutMs = SETTINGS.getSleepTimeoutMs();
-    if (sleepTimeoutMs > 0 && buttonShortcutController.shouldQuickLockSleep(millis(), sleepTimeoutMs)) {
+    if (sleepTimeoutMs > 0 && !newsUpdate.running() &&
+        buttonShortcutController.shouldQuickLockSleep(millis(), sleepTimeoutMs)) {
       LOG_DBG("SLP", "Quick Lock timeout triggered after %lu ms", sleepTimeoutMs);
       APP_STATE.quickLockResumePending = true;
       enterDeepSleep(true);
@@ -1842,7 +1853,7 @@ void loop() {
   }
 
   const unsigned long sleepTimeoutMs = SETTINGS.getSleepTimeoutMs();
-  if (sleepTimeoutMs > 0 && millis() - lastActivityTime >= sleepTimeoutMs) {
+  if (sleepTimeoutMs > 0 && !newsUpdate.running() && millis() - lastActivityTime >= sleepTimeoutMs) {
     LOG_DBG("SLP", "Auto-sleep triggered after %lu ms of inactivity", sleepTimeoutMs);
     enterDeepSleep(true);
     // This should never be hit as `enterDeepSleep` calls esp_deep_sleep_start

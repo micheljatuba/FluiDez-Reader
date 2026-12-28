@@ -2,6 +2,7 @@
 
 #include "SimulatorHomeKeyInput.h"
 
+#include <HalGPIO.h>
 #include <SDL.h>
 
 SimulatorHomeKeyInput simulatorHomeKeyInput;
@@ -12,7 +13,13 @@ void SimulatorHomeKeyInput::update() {
 
 #ifdef SIMULATOR_DEVICE_X4_PRO
   const uint8_t* keyboardState = SDL_GetKeyboardState(nullptr);
-  updateState(keyboardState != nullptr && keyboardState[SDL_SCANCODE_H], SDL_GetTicks());
+  const bool keyPressed = keyboardState != nullptr && keyboardState[SDL_SCANCODE_H];
+  updateState(keyPressed, SDL_GetTicks());
+  // HOME in FLUIDEZ_SIM_INPUT_SCRIPT reaches gpio without touching the keyboard state.
+  if (!keyPressed) {
+    tappedThisFrame = tappedThisFrame || gpio.wasHomeKeyTapped();
+    longPressedThisFrame = longPressedThisFrame || gpio.wasHomeKeyLongPressed();
+  }
 
   if (injectedTap) {
     tappedThisFrame = true;

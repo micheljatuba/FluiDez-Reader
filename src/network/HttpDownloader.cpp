@@ -108,6 +108,7 @@ struct Sink {
   bool rangeIgnored = false;
   HttpRequestDiagnostics* diagnostics = nullptr;
   bool reserveFullRecord = false;  // DownloadOptions::reserveFullRecord, WOLFSSL only.
+  uint32_t timeoutMs = 0;          // DownloadOptions::timeoutMs, WOLFSSL only.
 };
 
 void setRequestHeaders(esp_http_client_handle_t client, const std::string& username, const std::string& password,
@@ -154,7 +155,7 @@ HttpDownloader::DownloadError runGetWolfSsl(const std::string& url, const std::s
         currentParsed && HttpRedirectPolicy::shouldSendAuthorization(currentOrigin, credentialOrigin, hasCredentials);
 
     freeink::SecureHttpClient http;
-    http.setTimeout(HTTP_TIMEOUT_MS);
+    http.setTimeout(sink.timeoutMs > 0 ? sink.timeoutMs : HTTP_TIMEOUT_MS);
     http.setReserveFullRecord(sink.reserveFullRecord);
     // SecureNet does not yet expose ESP-IDF's CA bundle. This matches the
     // existing KOSync transport; cross-origin hops omit Basic credentials.
@@ -521,6 +522,7 @@ HttpDownloader::DownloadError HttpDownloader::streamUrl(const std::string& url, 
   sink.progress = std::move(progress);
   sink.shouldCancel = std::move(options.shouldCancel);
   sink.reserveFullRecord = options.reserveFullRecord;
+  sink.timeoutMs = options.timeoutMs;
   const size_t bufferSize = options.bufferSize > 0 ? options.bufferSize : DEFAULT_DOWNLOAD_BUFFER_SIZE;
   return runGet(url, username, password, options.authorizationOrigin, sink, bufferSize, options.transport);
 }
@@ -553,6 +555,7 @@ HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& 
   sink.cancelFlag = cancelFlag;
   sink.shouldCancel = std::move(options.shouldCancel);
   sink.reserveFullRecord = options.reserveFullRecord;
+  sink.timeoutMs = options.timeoutMs;
   sink.resumeOffset = resumeOffset;
 
   FsFile file;

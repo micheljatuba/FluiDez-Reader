@@ -4,6 +4,7 @@
 #include <I18n.h>
 
 #include "FluiDezSettings.h"
+#include "ReaderRefreshScope.h"
 #include "SdCardFontSystem.h"
 #include "activities/RenderLock.h"
 #include "components/UITheme.h"
@@ -22,6 +23,7 @@ inline bool shouldShowFontPreviewLoading(const char* familyName) {
 inline bool changeReaderFontSizeWithFeedback(GfxRenderer& renderer, const bool larger,
                                              const FontSizeStepMode mode = FontSizeStepMode::Wrap) {
   RenderLock lock;
+  const ReaderRefreshScope readerRefresh(renderer);
   const auto& registry = sdFontSystem.registry();
   bool showLoading = false;
   if (SETTINGS.sdFontFamilyName[0] != '\0') {

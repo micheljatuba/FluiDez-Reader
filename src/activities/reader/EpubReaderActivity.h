@@ -416,6 +416,7 @@ class EpubReaderActivity final : public Activity {
   bool estimateTimeLeftSeconds(bool bookEstimate, uint32_t& seconds) const;
   bool formatTimeLeftLabel(char* buf, size_t len, bool bookEstimate) const;
   void refreshCachedTimeLeftEstimate();
+  void addToRecentBooks() const;
   void applyBookStatsEditsFromDisk();
   void handleBookStatsReturn(bool returnToReaderMenu);
   void resetCurrentBookStatsAfterDelete();

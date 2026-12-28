@@ -2,16 +2,16 @@ name: Release
 
 # Publishes the firmware devices install from Settings > System > Check for Updates
 # (src/network/OtaUpdater.cpp reads this repository's latest release). Push a tag
-# such as v1.6-fluidez9 from main, or run this workflow on main with 1.6-fluidez9.
+# such as v28 from main, or run this workflow on main with 28.
 # The release page opens with the version's section of NOVIDADES.md.
 on:
   push:
     tags:
-      - "v*-fluidez*"
+      - "v[0-9]+"
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without the leading v, e.g. 1.6-fluidez9"
+        description: "Release version without the leading v, e.g. 28"
         required: true
         type: string
 
@@ -51,10 +51,10 @@ jobs:
             VERSION="$GITHUB_REF_NAME"
           fi
           VERSION="${VERSION#v}"
-          # Devices only detect releases whose version keeps this shape
-          # (src/network/OtaVersion.h), so reject anything else before building.
-          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,3}-fluidez[0-9]{1,6}$'; then
-            echo "::error::Release version '$VERSION' must look like 1.6-fluidez9"
+          # Devices compare this number to detect a release (src/network/OtaVersion.h).
+          # Up to 1.6-fluidez27 the first number was 1, so 28 and later replace them.
+          if ! printf '%s' "$VERSION" | grep -Eq '^[1-9][0-9]{1,5}$' || [ "$VERSION" -lt 28 ]; then
+            echo "::error::Release version '$VERSION' must be a number from 28 on"
             exit 1
           fi
           TRACKED="$(sed -n '/^\[fluidez\]$/,/^\[/s/^version = //p' platformio.ini)"
@@ -182,7 +182,7 @@ jobs:
         with:
           tag_name: v${{ env.RELEASE_VERSION }}
           target_commitish: ${{ github.sha }}
-          name: FluiDez Reader v${{ env.RELEASE_VERSION }}
+          name: FluiDez Reader ${{ env.RELEASE_VERSION }}
           draft: false
           prerelease: false
           make_latest: true

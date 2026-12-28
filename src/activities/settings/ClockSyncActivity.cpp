@@ -15,9 +15,11 @@
 #include "components/TouchHeaderBackButton.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "news/NewsBackgroundUpdate.h"
 
 void ClockSyncActivity::onEnter() {
   Activity::onEnter();
+  NewsBackgroundUpdate::instance().stop();
   sdFontSystem.releaseLoadedFont(renderer);
   syncedTime[0] = '\0';
   state = SYNCING;

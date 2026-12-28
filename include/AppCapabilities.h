@@ -39,5 +39,13 @@
 #endif
 #endif
 
+// News can download beside the running app only with a second core, PSRAM and an
+// SD card that does not share its bus with the panel. Those are the boards that
+// offer USB Drive; the others update News on a screen of its own.
+#define FLUIDEZ_APP_BACKGROUND_NEWS FLUIDEZ_APP_CAP_USB_DRIVE
+#if !defined(SIMULATOR) && FLUIDEZ_APP_BACKGROUND_NEWS && !defined(BOARD_HAS_PSRAM)
+#error "FLUIDEZ_APP_BACKGROUND_NEWS needs PSRAM"
+#endif
+
 // Every button-only reader uses the full-screen menu and its bounded sample preview.
 #define FLUIDEZ_APP_READER_SAMPLE_PREVIEW (!FLUIDEZ_APP_CAP_TOUCH)

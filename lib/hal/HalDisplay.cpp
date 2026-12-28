@@ -80,10 +80,22 @@ void HalDisplay::displayBuffer(HalDisplay::RefreshMode mode, bool turnOffScreen)
   }
 
   einkDisplay.displayBuffer(convertRefreshMode(mode), turnOffScreen);
+  plainMenuOnScreen = !readerRefresh && !turnOffScreen && !einkDisplay.isInverted() && einkDisplay.displayCommitted();
+}
+
+void HalDisplay::setReaderRefresh(const bool reading) {
+  readerRefresh = reading;
+  einkDisplay.setReaderRefresh(reading);
+}
+
+bool HalDisplay::hasPlainMenuOnScreen() const {
+  return plainMenuOnScreen && BoardConfig::isX4Pro() && !einkDisplay.isInverted() &&
+         BoardConfig::ACTIVE.displayController == BoardConfig::DisplayController::UC8179;
 }
 
 void HalDisplay::setInverted(bool inverted) {
   HalSpiBus::Lock spiLock;
+  plainMenuOnScreen = false;
   einkDisplay.setInverted(inverted);
 }
 
@@ -92,6 +104,7 @@ bool HalDisplay::restoreVisibleFrame() {
   return false;
 #else
   HalSpiBus::Lock spiLock;
+  plainMenuOnScreen = false;
   return restoreVisibleFrameIfSupported(einkDisplay);
 #endif
 }
@@ -101,6 +114,7 @@ void HalDisplay::displayBufferAsync(HalDisplay::RefreshMode mode) {
     einkDisplay.requestResync(1);
   }
 
+  plainMenuOnScreen = false;
   einkDisplay.displayBufferAsyncNoShadow(convertRefreshMode(mode));
 }
 
@@ -114,9 +128,14 @@ HalDisplay::GrayscaleCapabilities HalDisplay::grayscaleCapabilities(GrayscaleMod
 
 bool HalDisplay::supportsAsyncGrayscaleBase() const { return grayscaleCapabilities().asyncBase; }
 
+bool HalDisplay::combinesGrayscaleBase() const {
+  return grayscaleCapabilities().base == freeink::GrayscaleBase::Combined;
+}
+
 bool HalDisplay::displayGrayscaleBase(GrayscaleMode mode, RefreshMode fallback, bool turnOffScreen) {
   HalSpiBus::Lock spiLock;
   if (gpio.deviceIsX3() && fallback == HALF_REFRESH) einkDisplay.requestResync(1);
+  plainMenuOnScreen = false;
   return einkDisplay.displayGrayscaleBase(mode, convertRefreshMode(fallback), turnOffScreen);
 }
 
@@ -127,6 +146,7 @@ void HalDisplay::refreshDisplay(HalDisplay::RefreshMode mode, bool turnOffScreen
     einkDisplay.requestResync(1);
   }
 
+  plainMenuOnScreen = false;
   einkDisplay.refreshDisplay(convertRefreshMode(mode), turnOffScreen);
 }
 
@@ -158,6 +178,7 @@ void HalDisplay::displayGrayscaleBase(RefreshMode fallback, bool turnOffScreen) 
     einkDisplay.requestResync(1);
   }
 
+  plainMenuOnScreen = false;
   einkDisplay.displayGrayscaleBase(convertRefreshMode(fallback), turnOffScreen);
 }
 
@@ -175,6 +196,7 @@ void HalDisplay::cleanupGrayscaleBuffers(const uint8_t* bwBuffer) { einkDisplay.
 
 void HalDisplay::displayGrayBuffer(bool turnOffScreen) {
   HalSpiBus::Lock spiLock;
+  plainMenuOnScreen = false;
   einkDisplay.displayGrayBuffer(turnOffScreen);
 }
 

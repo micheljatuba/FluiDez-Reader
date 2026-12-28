@@ -1,6 +1,7 @@
 #include <Epub/blocks/TextBlock.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
+#include <ReaderRefreshScope.h>
 #include <SdCardFont.h>
 #include <TouchReaderPreviewModel.h>
 #include <gtest/gtest.h>
@@ -240,6 +241,30 @@ TEST(EpubTextGrayscaleTest, RealTextRasterMatchesFullAndStripTargets) {
       }
 }
 }  // namespace
+
+TEST(ReaderRefresh, TextPagesTakeOnePassAndPicturesKeepTheirTones) {
+  HalDisplay display;
+  GfxRenderer renderer(display);
+  display.combinesInReader = true;
+  EXPECT_FALSE(renderer.combinesGrayscaleBase());
+  {
+    const ReaderUtils::ReaderRefreshScope textPage(renderer);
+    EXPECT_TRUE(renderer.combinesGrayscaleBase());
+  }
+  EXPECT_FALSE(display.readerRefresh);
+  {
+    const ReaderUtils::ReaderRefreshScope imagePage(renderer, true, /*pageHasImages=*/true);
+    EXPECT_FALSE(renderer.combinesGrayscaleBase());
+  }
+  {
+    const ReaderUtils::ReaderRefreshScope offscreenPage(renderer, /*active=*/false);
+    EXPECT_FALSE(display.readerRefresh);
+  }
+  // Panels without the single pass only need to know that a book is on screen.
+  display.combinesInReader = false;
+  const ReaderUtils::ReaderRefreshScope imagePage(renderer, true, /*pageHasImages=*/true);
+  EXPECT_TRUE(display.readerRefresh);
+}
 
 TEST(EpubTextRaster, VariationSelectorsDoNotDrawOrAdvance) {
   for (const bool sd : {false, true}) {

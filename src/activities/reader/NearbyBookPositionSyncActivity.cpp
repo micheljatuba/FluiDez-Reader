@@ -474,6 +474,7 @@ void NearbyBookPositionSyncActivity::renderComparison() const {
 #include "activities/home/RecentBookProgress.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "news/NewsBackgroundUpdate.h"
 
 namespace {
 
@@ -747,6 +748,7 @@ void NearbyBookPositionSyncActivity::onEnter() {
   // release. Keep the release with this activity so it cannot be mistaken for
   // the later Apply action after a peer position arrives.
   captureInitialInput();
+  NewsBackgroundUpdate::instance().stop();
   sdFontSystem.releaseLoadedFont(renderer);
   setState(State::STARTING);
 

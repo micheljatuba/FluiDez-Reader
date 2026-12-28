@@ -12,6 +12,21 @@ bool isUpdate(const char* latestTag, const char* runningVersion) {
   return OtaVersion::compare(latestTag, runningVersion) > 0;
 }
 
+TEST(OtaVersion, OffersThePlainNumberToEveryDeviceOnTheOldFormat) {
+  EXPECT_TRUE(isUpdate("v28", "1.6-fluidez27-x4-pro"));
+  EXPECT_TRUE(isUpdate("v28", "1.6-fluidez27-sticky"));
+  EXPECT_TRUE(isUpdate("v28", "1.6-fluidez27"));
+  EXPECT_FALSE(isUpdate("v1.6-fluidez27", "28"));
+}
+
+TEST(OtaVersion, ComparesPlainNumbers) {
+  EXPECT_TRUE(isUpdate("v29", "28"));
+  EXPECT_TRUE(isUpdate("v100", "99-x4-pro"));
+  EXPECT_FALSE(isUpdate("v28", "29"));
+  EXPECT_EQ(OtaVersion::compare("v28", "28"), 0);
+  EXPECT_EQ(OtaVersion::compare("v28", "28-x4-pro"), 0);
+}
+
 TEST(OtaVersion, OffersTheNextFluidezBuild) {
   EXPECT_TRUE(isUpdate("v1.6-fluidez8", "1.6-fluidez7-x4-pro"));
   EXPECT_TRUE(isUpdate("v1.6-fluidez8", "1.6-fluidez7-sticky"));

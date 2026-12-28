@@ -84,6 +84,7 @@ void NearbyStatsSyncActivity::setState(const State state) {
 #include "components/TouchActionButtons.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "news/NewsBackgroundUpdate.h"
 
 namespace {
 
@@ -221,6 +222,7 @@ NearbyStatsSyncActivity::~NearbyStatsSyncActivity() {
 
 void NearbyStatsSyncActivity::onEnter() {
   Activity::onEnter();
+  NewsBackgroundUpdate::instance().stop();
   sdFontSystem.releaseLoadedFont(renderer);
   setState(State::STARTING);
 

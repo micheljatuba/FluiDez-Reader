@@ -385,7 +385,7 @@ def main():
         for name, ink in (("device-symbol-x3.png", symbol_ink), ("device-wordmark-x3.png", wordmark_ink)):
             paper = ink.point(lambda v: 255 - v)
             paper.resize((ink.width * scale, ink.height * scale), Image.NEAREST).save(out / name)
-        device_screen(symbol_ink, wordmark_ink, "INICIANDO", "1.6-fluidez7-x4-pro", False).save(out / "boot.png")
+        device_screen(symbol_ink, wordmark_ink, "INICIANDO", "28", False).save(out / "boot.png")
         device_screen(symbol_ink, wordmark_ink, "EM REPOUSO", "", True).save(out / "sleep.png")
     else:
         header_path = ROOT / "src" / "images" / "FluiDezLogo.h"

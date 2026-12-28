@@ -1,6 +1,9 @@
 #pragma once
 
+#include <I18n.h>
+
 #include <array>
+#include <optional>
 
 #include "activities/reader/BookReadingStats.h"
 #include "components/themes/lyra/LyraTheme.h"
@@ -66,7 +69,8 @@ class FluiDezTheme : public LyraTheme {
   static void setLeadBookStats(const BookReadingStats& stats);
   // News row: shown while News sources exist. editionDay is the newest
   // edition's date as yyyymmdd (0 when there is none).
-  static void setHomeNews(bool show, uint32_t editionDay);
+  // status replaces the edition's date, e.g. while an update runs.
+  static void setHomeNews(bool show, uint32_t editionDay, std::optional<StrId> status = std::nullopt);
   static bool hasNewsRow();
   static void clearHomeData();
   // Touch id of the News row (TouchRegistry::Button; front button hints use 0-3).

@@ -23,6 +23,7 @@
 #include "components/TouchHeaderBackButton.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "news/NewsBackgroundUpdate.h"
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(SIMULATOR)
 #include <esp_system.h>
@@ -103,6 +104,7 @@ std::string NearbyBookTransferActivity::keepBothPath(const std::string& path) {
 
 void NearbyBookTransferActivity::onEnter() {
   Activity::onEnter();
+  NewsBackgroundUpdate::instance().stop();
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
   destinationFolder_ = SETTINGS.nearbyReceiveFolder[0] ? SETTINGS.nearbyReceiveFolder : "/";
   uiReady_ = false;

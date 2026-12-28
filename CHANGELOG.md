@@ -6,14 +6,29 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
-## [v1.6-fluidez28] - 2026-12-28
+## [v28] - 2026-12-28
+
+### Added
+
+- News updates in the background on X4 Pro and X4 Classic (`FLUIDEZ_APP_BACKGROUND_NEWS`). `NewsBackgroundUpdate` runs the download on a low-priority task on core 0, connects to the saved networks without asking, and hands the finished edition to the main loop, which waits while an edition is open in the reader. Home's News row shows the status and its menu can cancel. Auto-sleep waits for the update; sleeping, restarting, USB Drive and every screen that uses the radio stop it first. It falls back to the update screen when there is no saved network, none answers, the clock was never set or internal memory is short.
+- Simulator: `FLUIDEZ_SIM_PANEL_MS` gives refreshes the duration of an e-ink panel and logs each one. X4 Pro and X4 Classic builds follow the panel driver: text pages take one pass and the first menu after a book is clean.
 
 ### Changed
 
+- X4 Pro and X4 Classic: text pages are drawn in a single pass with the panel's page-turn waveforms instead of a B/W pass followed by a gray one. The display SDK has offered this since v1.6-fluidez20, but the reader never asked for it. `ReaderRefreshScope` now marks the page and everything drawn over it (drawer, light panel, selection, dictionary, notices); picture pages keep the two-pass, four-tone path. Measured by driving the UC8179 driver on a host and adding up its waveforms, not on a device: page turn 620 to about 384 ms, periodic clean 1840 to 680 ms, opening a book from a menu 1840 to 380 ms (UC8179 only; the clean moves to the first page turn).
+- `freeink-sdk` moves from `aad0749a` to `f588436f`, the revision CrossInk 2.1 ships. It adds the stock text waveforms, fixes the shadows UC8179 fast refreshes left behind, runs the display bus at 16 MHz, keeps the previous copy of a settings file until the new one is complete, and sends OPDS credentials only to the configured server.
+- The version is a single number: `28` instead of `1.6-fluidez28`, tagged `v28`. Release firmware no longer appends the device to it. `OtaVersion` already ranks `v28` above every `1.6-fluidezN`, so installed devices detect it. The upstream base is CrossInk 1.6.
+- News: building an edition moved from `NewsUpdateActivity` to `NewsEngine`, which draws nothing. The update screen repaints progress at most every three seconds without waiting for the panel (it used to wait for a full refresh before every story), Back cancels it, and a server that does not answer is dropped after 20 seconds instead of 60 (`DownloadOptions::timeoutMs`).
 - `simulator-X3` compiles again (the browser-sync smoke step used touch helpers without a guard), so the button-only Home can be smoke-tested. The FluiDez capture run also checks that the buttons reach every Home item, and `--home-themes` covers the three FluiDez themes, UI scale and Dark Mode.
 
 ### Fixed
 
+- Home: a tap opens its target directly. The highlight used to move on touch-down, which cost a full panel refresh that the tapped screen then had to wait for.
+- Books: every open drew "Loading", even right before painting the page, which cost a refresh and forced a clean one after it. It now appears only when the book takes more than 0.8 s to open.
+- Books: the first open and a layout change refreshed the panel twice with the same "Indexing" notice, half a second each. The second request now keeps the one on screen (`BookLoadingFeedback`).
+- Simulator: `HOME` in `FLUIDEZ_SIM_INPUT_SCRIPT` reaches the firmware's Home key handling, as its README says.
+- Ghosting: menus only ever used fast refreshes, so shadows of book pages and earlier menus built up. `UiRefreshPolicy` now asks for a clean refresh when a book closes (on X4 Pro and X4 Classic the panel driver also cleans the first full screen opened from a text page) and, between menus, at the reader's refresh frequency (`GfxRenderer::cleanNextRefresh`). X3 menus stay fast, as in `ScreenTransitionRefresh`.
+- Home: a cover whose thumbnail cannot be made is tried once per start instead of on every visit, which showed the loading popup and refreshed the screen three times. Books without a cover also keep that state when they return to the recent books after being marked unfinished.
 - Home: with News sources configured, the item count left out News, so the buttons stopped one item early and could not select Settings.
 
 ### Removed

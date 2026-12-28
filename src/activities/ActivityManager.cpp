@@ -618,6 +618,7 @@ void ActivityManager::loop() {
         currentActivity = std::move(stackActivities.back());
         stackActivities.pop_back();
         restoredActivityNeedsRender = true;
+        prepareScreenChange(lock);
 
         if (closedFrontlightPanel) currentActivity->onFrontlightPanelClosed();
 
@@ -679,6 +680,7 @@ void ActivityManager::loop() {
       pendingAction = PendingAction::None;
       currentActivity = std::move(pendingActivity);
       enteringActivity = true;
+      prepareScreenChange(lock);
 
       lock.unlock();  // onEnter may acquire its own lock or synchronously render a loading screen.
       enterCurrentActivity();
@@ -741,6 +743,14 @@ void ActivityManager::loop() {
       xTaskNotify(renderTaskHandle, 1, eIncrement);
     }
   }
+}
+
+void ActivityManager::prepareScreenChange(const RenderLock& lock) {
+  // Partial overlays keep the pixels beneath them, so they are not a new screen.
+  if (!lock.ownsLock() || !currentActivity || currentActivity->requiresFreshBackdrop()) return;
+  // The X3 panel cleans in several slow passes; like ScreenTransitionRefresh, keep its menus fast.
+  const bool clean = uiRefreshPolicy.onScreenChange(isReaderActivity(), SETTINGS.getRefreshFrequency());
+  renderer.cleanNextRefresh(clean && !gpio.deviceIsX3());
 }
 
 bool ActivityManager::restoreBackdropBehindCurrentOverlay() {

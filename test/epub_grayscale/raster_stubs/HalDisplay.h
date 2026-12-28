@@ -12,6 +12,8 @@ class HalDisplay {
   using GrayscaleCapabilities = freeink::GrayscaleCapabilities;
   bool absoluteSupported = true;
   int canceled = 0;
+  bool readerRefresh = false;
+  bool combinesInReader = false;
   GrayscaleCapabilities grayscaleCapabilities(GrayscaleMode) const {
     GrayscaleCapabilities caps;
     if (absoluteSupported) caps.encoding = freeink::GrayscaleEncoding::AbsolutePlanes;
@@ -40,6 +42,8 @@ class HalDisplay {
   void waitRefreshComplete() {}
   bool supportsAsyncRefresh() const { return true; }
   bool supportsAsyncGrayscaleBase() const { return true; }
+  bool combinesGrayscaleBase() const { return readerRefresh && combinesInReader; }
+  void setReaderRefresh(bool reading) { readerRefresh = reading; }
   void displayGrayscaleBase(RefreshMode, bool) {}
   void preconditionGrayscale() {}
   void preconditionGrayscale(uint16_t, uint16_t, uint16_t, uint16_t) {}

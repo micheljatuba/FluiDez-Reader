@@ -53,6 +53,8 @@ class GfxRenderer {
   mutable bool absoluteGrayPlanes = false;
   Orientation orientation;
   bool fadingFix;
+  // Set by cleanNextRefresh() and consumed by the next refresh, both under the render lock.
+  mutable bool cleanRefreshPending = false;
   uint8_t* frameBuffer = nullptr;
   uint32_t frameBufferLoans = 0;
   uint16_t panelWidth = HalDisplay::DISPLAY_WIDTH;
@@ -208,6 +210,8 @@ class GfxRenderer {
 
   // Fading fix control
   void setFadingFix(const bool enabled) { fadingFix = enabled; }
+  // Turns the next fast refresh into one that also clears the shadows left by earlier ones.
+  void cleanNextRefresh(const bool enabled) { cleanRefreshPending = enabled; }
 
   // Screen ops
   int getScreenWidth() const;
@@ -360,6 +364,11 @@ class GfxRenderer {
   // `fallback`).
   void displayGrayscaleBase(HalDisplay::RefreshMode fallback = HalDisplay::HALF_REFRESH,
                             bool turnOffScreen = false) const;
+  // See ReaderRefreshScope, which is how readers call this.
+  void setReaderRefresh(bool reading, bool pageHasImages = false) const;
+  // The panel draws the page and its anti-aliasing together, so nothing shows
+  // until displayGrayBuffer().
+  bool combinesGrayscaleBase() const;
   void copyGrayscaleLsbBuffers() const;
   void copyGrayscaleMsbBuffers() const;
   void displayGrayBuffer(bool turnOffScreen = false) const;

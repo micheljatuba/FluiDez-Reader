@@ -64,8 +64,16 @@ class HalDisplay {
   // True when the normal async refresh is equivalent to the panel's grayscale
   // base pass. X3 has a dedicated grayscale waveform and must stay blocking.
   bool supportsAsyncGrayscaleBase() const;
+  // The panel shows a page and its grays in one pass, at displayGrayBuffer().
+  bool combinesGrayscaleBase() const;
   void refreshDisplay(RefreshMode mode = RefreshMode::FAST_REFRESH, bool turnOffScreen = false);
   bool isInverted() const;
+  // Hold while a book page, or something drawn over it, is being presented.
+  // X4 Pro panels then use their single-pass text and page-turn waveforms.
+  void setReaderRefresh(bool reading);
+  // True when the last thing drawn was an ordinary menu on an X4 Pro UC8179
+  // panel, so a text page may replace it without a separate clean refresh.
+  bool hasPlainMenuOnScreen() const;
 
   // Power management
   void deepSleep();
@@ -119,6 +127,8 @@ class HalDisplay {
 
  private:
   EInkDisplay einkDisplay;
+  bool readerRefresh = false;
+  bool plainMenuOnScreen = false;
 };
 
 extern HalDisplay display;

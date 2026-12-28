@@ -4,8 +4,16 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
-## [v1.6-fluidez28] - 2026-12-28
+## [v28] - 2026-12-28
 
+- **Virar a página mais rápido (X4 Pro e X4 Classic):** a tela destes leitores sabe desenhar uma página de texto de uma vez só, mas o firmware ainda a desenhava duas vezes, primeiro em preto e depois em cinza. Agora é uma vez. Pelos nossos cálculos, virar a página cai de cerca de 0,6 para 0,4 segundo, e a limpeza periódica durante a leitura, de 1,8 para 0,7 segundo. Páginas com imagens continuam como eram, para manter os tons de cinza.
+- **Tela mais rápida:** no Início, cada toque fazia a tela atualizar duas vezes, uma para marcar o item e outra para abri-lo. Agora o toque abre direto. Abrir um livro também ficou mais rápido: o aviso "Carregando" aparecia sempre, mesmo com a página já pronta, e agora só aparece quando o livro demora. Na primeira abertura, o aviso "Indexando" era desenhado duas vezes, e agora é uma.
+- **Menos imagens sobrepostas:** os menus nunca faziam a limpeza da tela que os livros fazem, e as sombras das páginas e dos menus se acumulavam. Agora a tela é limpa ao sair de um livro, com uma piscada, e os menus são limpos de tempos em tempos, conforme a opção **Freq. atualiz.**
+- **Capa com defeito não trava o Início:** quando a miniatura de uma capa não podia ser criada, o leitor tentava de novo a cada visita ao Início, com o aviso "Carregando". Agora tenta uma vez só.
+- **Notícias em segundo plano (X4 Pro e X4 Classic):** atualizar as notícias não prende mais o leitor. Continue lendo enquanto ele baixa as matérias; a linha **Notícias** do Início mostra o andamento e avisa quando a edição está pronta. Dá para cancelar em **Notícias > Cancelar a atualização**.
+- **Notícias nos demais leitores:** a tela de atualização agora aceita **Voltar** para cancelar e não para mais a cada matéria para redesenhar o progresso. Uma fonte fora do ar atrasa no máximo 20 segundos por tentativa, em vez de um minuto.
+- **Gravação mais segura:** se a energia acabar enquanto o leitor salva as configurações, ele recupera a cópia anterior em vez de perdê-las.
+- **Versão mais simples:** a versão agora é só o número: **FluiDez Reader 28**. A atualização pelo aparelho continua funcionando a partir das versões antigas.
 - **Correção para aparelhos com botões:** com fontes de Notícias cadastradas, os botões não chegavam ao último item do Início, **Configurações**. Agora chegam a todos.
 - **Limpeza:** o código dos temas antigos, que já não apareciam no menu, saiu do firmware, que ficou menor. A opção de trocar **Biblioteca** e **Explorar arquivos** no Início, que só servia a esses temas, saiu junto. Os temas **Estante**, **Cartões** e **Fluxo** e as telas de repouso continuam iguais.
 

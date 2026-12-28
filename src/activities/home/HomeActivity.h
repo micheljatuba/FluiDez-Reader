@@ -38,6 +38,8 @@ class HomeActivity final : public Activity {
   bool hasNewsFeeds = false;
   // Newest News edition (FluiDez themes show its status on Home).
   std::string latestNewsEdition;
+  // NewsBackgroundUpdate::generation() of the status on screen.
+  uint32_t newsGeneration = 0;
   bool homeBookActionsLongPressHandled = false;
   // Cover under the finger when the current touch started.
   int homeTouchDownCoverIndex = -1;
@@ -82,6 +84,8 @@ class HomeActivity final : public Activity {
   void onOpdsBrowserOpen();
   void onNewsOpen();
   void onNewsRowTapped();
+  void updateNews();
+  void loadNewsStatus();
   void onReadingStatsOpen();
   void onSavedItemsOpen();
 

@@ -416,7 +416,7 @@ TEST(FluiDezBrandTest, BootAndSleepLockupIsCentredAndFits) {
     EXPECT_GT(symbol.right - symbol.left, FluiDezLogo::kSymbolSize * 8 / 10);
 
     renderer.drawCenteredText(SMALL_FONT_ID, bottom + statusGap, "INICIANDO");
-    renderer.drawCenteredText(SMALL_FONT_ID, c.h - 30, "1.6-fluidez7-x4-pro");
+    renderer.drawCenteredText(SMALL_FONT_ID, c.h - 30, "28");
     EXPECT_LT(bottom + statusGap + statusHeight, c.h - 30);
 
     const char* dir = std::getenv("DASHBOARD_PREVIEW_DIR");

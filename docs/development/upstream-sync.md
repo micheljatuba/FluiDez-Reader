@@ -109,6 +109,7 @@ Antes de resolver um conflito, leia o commit do upstream e o PR citado nele (por
 | `docs/` | Mantenha o nome FluiDez Reader e aproveite o conteúdo técnico novo. |
 | `CHANGELOG.md` | Não copie o changelog do CrossInk. Adicione em `[Unreleased]` uma linha resumindo a sincronização, com link para o changelog do CrossInk. Em `NOVIDADES.md`, resuma em `[Próxima versão]`, em português, o que a sincronização muda para quem usa o leitor. |
 | `platformio.ini` | Preserve a versão FluiDez em `[fluidez] version`, os idiomas de `custom_i18n_builtin_langs` e os nomes USB `FluiDez_*`. |
+| `freeink-sdk` | Desde a versão 28, aponta para `f588436f`, a revisão do CrossInk 2.1, embora a base do firmware ainda seja o CrossInk 1.6. Não volte para uma revisão anterior ao aceitar a do upstream. |
 | `src/network/OtaUpdater.cpp` | Mantenha as atualizações apontando para `micheljatuba/FluiDez-Reader`. |
 | `README.md`, `SCOPE.md`, `.github/`, `docs/brand/` | São do FluiDez: mantenha a versão local. |
 | Arquivos removidos no FluiDez (`site/`, `docs/catalog`, `docs/CNAME`, `.github/FUNDING.yml`, `.github/ISSUE_TEMPLATE/`, `.github/aw/`, `.github/skills/`, `scripts/generate_release_catalog.py`, `src/images/crossink.png`, `src/images/crossink-white.png`, `src/images/Logo120.h`) | Mantenha-os removidos com `git rm`. |
@@ -116,9 +117,6 @@ Antes de resolver um conflito, leia o commit do upstream e o PR citado nele (por
 
 ## Versão depois da sincronização
 
-A atualização pelo aparelho compara primeiro a versão numérica e, em caso de empate, o número após `fluidez` (veja `src/network/OtaVersion.h`). Ao publicar a próxima versão:
-
-- se a versão base do CrossInk não mudou, aumente o número do FluiDez (`1.6-fluidez11` → `1.6-fluidez12`);
-- se a base mudou, recomece a contagem na nova base (`1.6-fluidez12` → `1.7-fluidez1`).
+A versão do FluiDez é um número que só cresce (`28` → `29`), e a atualização pelo aparelho compara esse número (veja `src/network/OtaVersion.h`). Ele não muda de formato quando a base do CrossInk muda: registre a nova base no CHANGELOG.
 
 Os passos para publicar estão em [Publicar uma versão](./releasing.md).
