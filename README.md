@@ -35,8 +35,9 @@ Escolha os sites que você acompanha e o leitor monta um jornal do dia em forma 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/fluidez/news-edition.png" alt="Capa da edição Notícias de 30/11/2026, atualizada às 16:04, com a lista Nesta edição e a fonte Jornal da Serra com duas matérias" width="200"><br><sub>Capa da edição</sub></td>
-    <td align="center"><img src="docs/images/fluidez/news-story.png" alt="Primeira página da matéria Biblioteca municipal abre aos domingos e ganha sala de leitura silenciosa, com data, autor e o texto em parágrafos" width="200"><br><sub>Matéria com o texto completo</sub></td>
+    <td align="center"><img src="docs/images/fluidez/news-edition.png" alt="Capa da edição Notícias de 28/12/2026, atualizada às 16:39, com a lista Nesta edição: Jornal da Serra e Gazeta do Vale, com duas matérias cada" width="200"><br><sub>Capa da edição</sub></td>
+    <td align="center"><img src="docs/images/fluidez/news-source.png" alt="Índice do Jornal da Serra com os títulos de duas matérias em links e o link Voltar à capa" width="200"><br><sub>Títulos de uma fonte</sub></td>
+    <td align="center"><img src="docs/images/fluidez/news-story.png" alt="Matéria Biblioteca municipal abre aos domingos e ganha sala de leitura silenciosa, com data, autor, os links Outras matérias e Próxima matéria e o texto em parágrafos" width="200"><br><sub>Matéria com o texto completo</sub></td>
   </tr>
 </table>
 

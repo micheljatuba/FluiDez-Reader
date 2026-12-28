@@ -5,63 +5,29 @@ nav_order: 2
 
 # Touch Navigation
 
-This guide covers the touchscreen shortcuts available from the **Lyra**,
-**Dashboard**, and **Minimal** Home screens. These themes use the same gestures
-when they show one recent-book cover.
+This guide covers the touchscreen shortcuts of the FluiDez Home screens
+(**Estante**, **Cartões** and **Fluxo**) and the gestures shared by the other
+screens.
 
-## Home-screen shortcuts
+## Home screen
 
-Start each swipe on the main part of the Home screen and move your finger in
-the indicated direction. The following swipe gestures do not need to start at the edge of the screen to be recognized.
+The three themes respond to the same touches:
 
-| Gesture         | Opens            |
-| --------------- | ---------------- |
-| Swipe **down**  | **Settings**     |
-| Swipe **right** | **Browse Files** |
-| Swipe **up**    | **Home menu**    |
-| Swipe **left**  | **Next recent book** |
-| Tap book cover  | Book             |
-| Hold book cover | Book actions (pin, finished, remove) |
+| Touch                    | Result                                             |
+| ------------------------ | -------------------------------------------------- |
+| Tap a book               | Opens the book                                     |
+| Hold a book              | Book actions (pin, finished, remove)               |
+| Tap the **News** row     | Opens today's edition, or asks to open or update   |
+| Tap an icon at the bottom | Library, Browse Files, Settings and the other items |
 
-On X4 Pro, keep a down-swipe for Settings away from the very top edge. A
-top-edge down-swipe opens the frontlight panel instead, but you can also access settings by tapping the settings icon in that panel.
+On X4 Pro, swipe down from the very top edge to open the frontlight panel. Its
+settings icon opens **Settings** too.
 
-### Swipe down to open Settings
+### Hold a book for its actions
 
-Swipe down from Home to access global device settings.
-
-### Swipe right to open the File Browser
-
-Swipe right to open the SD-card file browser. Tap a folder to open it and tap
-a book to start reading it. Tap and hold to open the context menu. Use the back arrow or swipe right from the left edge to move up a folder or return to Home.
-
-### Swipe up for the Home menu
-
-Swipe up to reveal shortcuts for Library, OPDS Browser, Bookmarks &
-Clippings, Reading Stats, and File Transfer. Tap an item to open it; tap
-outside the panel to close the menu.
-
-### Swipe left to switch recent books
-
-When at least two books are in your recent reading history, swipe left anywhere
-on a one-cover Lyra, Dashboard, or Minimal Home screen to switch to the other
-recent book. When books are pinned, the swipe cycles through the current book
-and up to two pinned books instead.
-
-### Hold a cover for book actions
-
-On every Home theme, hold a book cover for about a second to open
-**Pin to Top** / **Unpin**, **Mark Finished** and **Remove from Recent Books**.
-Lifting the finger afterwards does not open the book. On Lyra Carousel this
-works on the side covers too.
-
-## Cover Grid Home
-
-On PSRAM devices such as Sticky and X4 Pro, choose **Settings > Display > UI
-Theme > Cover Grid** for a Home screen with the current book and up to six
-additional covers. Tap a cover to open its book. This is a separate Home theme
-from Library's **Recently Opened View** grid option and from FluiDez Reader's
-**Lyra Grid** theme.
+Hold a book for about a second to open **Pin to Top** / **Unpin**,
+**Mark Finished** and **Remove from Recent Books**. Lifting the finger
+afterwards does not open the book.
 
 ## Other touch navigation
 

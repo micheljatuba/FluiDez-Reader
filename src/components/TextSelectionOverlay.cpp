@@ -93,8 +93,7 @@ void draw(const GfxRenderer& renderer, const Layout& layout, const bool showActi
   drawHandle(layout.startHandle, layout.startOnLeft);
   drawHandle(layout.endHandle, layout.endOnLeft);
   if (!showActions) return;
-  const int actionRadius =
-      SETTINGS.uiTheme == FluiDezSettings::LYRA ? 3 : UITheme::getInstance().getMetrics().optionPopupSelectionRadius;
+  const int actionRadius = UITheme::getInstance().getMetrics().optionPopupSelectionRadius;
   for (int i = 0; i < actionCount; ++i) {
     fui::ButtonProps props;
     props.label = label(i);

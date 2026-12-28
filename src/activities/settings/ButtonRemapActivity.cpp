@@ -213,29 +213,13 @@ void ButtonRemapActivity::refreshListItems() {
   }
 }
 
-bool ButtonRemapActivity::usesLyraValueBadge() const {
-  switch (static_cast<FluiDezSettings::UI_THEME>(SETTINGS.uiTheme)) {
-    case FluiDezSettings::UI_THEME::LYRA:
-    case FluiDezSettings::UI_THEME::LYRA_3_COVERS:
-    case FluiDezSettings::UI_THEME::LYRA_CAROUSEL:
-    case FluiDezSettings::UI_THEME::LYRA_GRID:
-    case FluiDezSettings::UI_THEME::MINIMAL:
-    case FluiDezSettings::UI_THEME::FLUIDEZ_FLUXO:
-    case FluiDezSettings::UI_THEME::FLUIDEZ_CARDS:
-    case FluiDezSettings::UI_THEME::FLUIDEZ_SHELF:
-      return true;
-    default:
-      return false;
-  }
-}
-
 void ButtonRemapActivity::drawSelectedValueBadge(UiApp::ScreenType& screen, const fui::Rect listRect,
                                                  const fui::ListProps& props) const {
-  if (!usesLyraValueBadge() || currentStep >= listItems.size()) return;
+  if (currentStep >= listItems.size()) return;
   const char* value = listItems[currentStep].value;
   if (value == nullptr || value[0] == '\0') return;
 
-  // The list owns row sizing and hit regions. This only restores Lyra's
+  // The list owns row sizing and hit regions. This only restores the theme's
   // selected-value paint using that same row geometry; it adds no interaction.
   const int16_t rowHeight = props.rowHeight;
   const int16_t rowGap = props.rowGap < 0 ? 0 : props.rowGap;

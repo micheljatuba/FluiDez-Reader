@@ -41,6 +41,7 @@
 #include "SettingsList.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
+#include "activities/boot_sleep/SleepActivity.h"
 #include "activities/home/FileBrowserActivity.h"
 #include "activities/home/HomeActivity.h"
 #include "activities/home/RecentBookProgress.h"
@@ -141,7 +142,6 @@ enum class SmokeStep : uint8_t {
   ReaderInput,
   CompletionReturnedHome,
   CompletionReaderRestored,
-  CarouselHome,
   FrontlightLayout,
   FrontlightLayoutRendered,
   ThemeHome,
@@ -345,16 +345,15 @@ class SimulatorSmokeTest {
   unsigned libraryRefreshPass = 0;
   uint16_t libraryBaselineBooks = 0;
   SmokeStep inputCompletionStep = SmokeStep::Done;
-  unsigned carouselCachePass = 0;
-  std::filesystem::file_time_type carouselCacheWrittenAt;
-  std::filesystem::file_time_type carouselSecondWrittenAt;
-  uint64_t carouselCacheHash = 0;
-  uint64_t carouselScreenHash = 0;
   unsigned frontlightLayoutPass = 0;
   unsigned homeThemePass = 0;
   unsigned fluidezCapturePass = 0;
   // Recent-book paths of the FluiDez capture fixture, lead book first.
   std::vector<std::string> fluidezBookPaths;
+  static constexpr uint8_t kHomeThemePasses[] = {
+      FluiDezSettings::FLUIDEZ_CARDS, FluiDezSettings::FLUIDEZ_FLUXO, FluiDezSettings::FLUIDEZ_SHELF,
+      FluiDezSettings::FLUIDEZ_FLUXO, FluiDezSettings::FLUIDEZ_CARDS, FluiDezSettings::FLUIDEZ_SHELF,
+      FluiDezSettings::FLUIDEZ_SHELF, FluiDezSettings::FLUIDEZ_SHELF, FluiDezSettings::FLUIDEZ_SHELF};
   uint64_t homeThemeScreenHash = 0;
   std::string homeThemeBookPath;
 
@@ -1377,120 +1376,6 @@ class SimulatorSmokeTest {
     return hash;
   }
 
-  static uint64_t hashCarouselCache() {
-    FsFile file;
-    if (!Storage.openFileForRead("SMOKE", "/.crosspoint/home_carousel_cache_0.bin", file)) {
-      fail("Carousel did not publish an artwork cache");
-    }
-    if (file.size() < renderer.getBufferSize() || file.size() >= 2 * renderer.getBufferSize()) {
-      file.close();
-      fail("Carousel snapshot must contain only one viewed artwork frame");
-    }
-    uint64_t hash = 14695981039346656037ull;
-    uint8_t bytes[128];
-    int count;
-    while ((count = file.read(bytes, sizeof(bytes))) > 0) hash = hashBytes(bytes, count, hash);
-    file.close();
-    return hash;
-  }
-
-  void queueCarouselSwipe(bool next) {
-    ++carouselCachePass;
-    inputScript.clear();
-    scriptIndex = 0;
-    inputCompletionStep = SmokeStep::CarouselHome;
-#if FLUIDEZ_APP_CAP_TOUCH
-    if (mappedInputManager.hasTouchHardware()) {
-      const int startX = renderer.getScreenWidth() * (next ? 3 : 1) / 4;
-      const int endX = renderer.getScreenWidth() * (next ? 1 : 3) / 4;
-      const int y = renderer.getScreenHeight() / 2;
-      inputScript.push_back(touchDown(startX, y));
-      inputScript.push_back(touchMove(endX, y));
-      inputScript.push_back(touchRelease(endX, y));
-    } else
-#endif
-    {
-      addTap(next ? MappedInputManager::Button::Right : MappedInputManager::Button::Left);
-    }
-    inputScript.push_back(render("Carousel viewed position", 8));
-    step = SmokeStep::ReaderInput;
-  }
-
-  void verifyCarouselCacheReturn() {
-    const auto writtenAt = std::filesystem::last_write_time("fs_/.crosspoint/home_carousel_cache_0.bin");
-    const uint64_t cacheHash = hashCarouselCache();
-    uint64_t screenHash;
-    {
-      RenderLock lock;
-      screenHash = hashBytes(renderer.getFrameBuffer(), renderer.getBufferSize());
-    }
-    if (carouselCachePass == 0) {
-      if (Storage.exists("/.crosspoint/home_carousel_cache_1.bin") ||
-          Storage.exists("/.crosspoint/home_carousel_cache_2.bin")) {
-        fail("Carousel eagerly prepared unviewed positions");
-      }
-      carouselCacheWrittenAt = writtenAt;
-      carouselCacheHash = cacheHash;
-      const RecentBook& book = RECENT_BOOKS.getBooks().front();
-      const std::string cachePath = Epub::resolveCachePathForFilePath(book.path, "/.crosspoint");
-      const float oldProgress = RecentBookProgress::loadCachedEpubPercent(book);
-      RecentBookProgress::saveCachedEpubPercent(cachePath, oldProgress < 50.0f ? 75.0f : 25.0f);
-      BookReadingStats stats = BookReadingStats::load(cachePath);
-      stats.sessionCount = 1;
-      stats.totalReadingSeconds += 7200;
-      if (!stats.save(cachePath)) fail("Cannot save carousel stats fixture");
-    } else if (carouselCachePass <= 2) {
-      if (writtenAt != carouselCacheWrittenAt || cacheHash != carouselCacheHash) {
-        fail("Reading progress/stats or tracking settings rebuilt the carousel artwork");
-      }
-      if (screenHash == carouselScreenHash) fail("Carousel restored stale progress/stats or menu pixels");
-      if (carouselCachePass == 1) {
-        SETTINGS.trackReadingStats = 0;
-      } else {
-        SETTINGS.screenInverted = !SETTINGS.screenInverted;
-      }
-    } else if (carouselCachePass == 3) {
-      if (cacheHash == carouselCacheHash) fail("Dark Mode did not invalidate carousel artwork");
-      carouselCacheHash = cacheHash;
-      const RecentBook book = RECENT_BOOKS.getBooks().front();
-      if (!RECENT_BOOKS.updateBook(book.path, "Changed carousel title", book.author, book.coverBmpPath,
-                                   book.coverState))
-        fail("Cannot update carousel title fixture");
-    } else if (carouselCachePass == 4) {
-      if (cacheHash == carouselCacheHash) fail("Title changes did not invalidate carousel artwork");
-      carouselCacheHash = cacheHash;
-      carouselCacheWrittenAt = writtenAt;
-      queueCarouselSwipe(true);
-      return;
-    } else {
-      if (cacheHash != carouselCacheHash || writtenAt != carouselCacheWrittenAt) {
-        fail("Navigating the carousel rewrote an already cached position");
-      }
-      const bool secondExists = Storage.exists("/.crosspoint/home_carousel_cache_1.bin");
-      if (!secondExists || Storage.exists("/.crosspoint/home_carousel_cache_2.bin")) {
-        fail("Carousel navigation did not cache only the viewed position");
-      }
-      const auto secondWrittenAt = std::filesystem::last_write_time("fs_/.crosspoint/home_carousel_cache_1.bin");
-      const int selected = carouselCachePass == 5 ? 1 : 0;
-      if (activityManager.getCurrentBookPath() != RECENT_BOOKS.getBooks()[selected].path) {
-        fail("Carousel swipe did not select the expected book");
-      }
-      if (carouselCachePass == 5) {
-        carouselSecondWrittenAt = secondWrittenAt;
-        queueCarouselSwipe(false);
-        return;
-      }
-      if (secondWrittenAt != carouselSecondWrittenAt) fail("Carousel rewrote the previous position while leaving it");
-      LOG_INF("SMOKE", "Carousel lazy cache, live progress/stats/menu, Dark Mode and title invalidation passed");
-      step = SmokeStep::Done;
-      return;
-    }
-    carouselScreenHash = screenHash;
-    ++carouselCachePass;
-    activityManager.goHome();
-    queueStep("Carousel return cache", SmokeStep::CarouselHome, 8);
-  }
-
 #if FLUIDEZ_SCALABLE_FONTS
   void verifyBlockFontSizes(const int readerFontId) {
     RenderLock lock;
@@ -1655,9 +1540,47 @@ class SimulatorSmokeTest {
     UITheme::getInstance().reload();
   }
 
+  static void captureFluiDezScreen(const char* name) {
+    const auto path =
+        std::filesystem::path(std::getenv("FLUIDEZ_SIMULATOR_SMOKE_FLUIDEZ_CAPTURES")) / (std::string(name) + ".pgm");
+    FILE* image = std::fopen(path.c_str(), "wb");
+    if (!image) fail("Cannot create FluiDez capture");
+    const int width = renderer.getScreenWidth();
+    const int height = renderer.getScreenHeight();
+    std::fprintf(image, "P5\n%d %d\n255\n", width, height);
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) std::fputc(renderer.isPixelBlack(x, y) ? 0 : 255, image);
+    }
+    std::fclose(image);
+  }
+
+  // The generated sleep screens, for a fixture book and for a real EPUB.
+  void captureFluiDezSleepScreens() {
+    RenderLock lock;
+    static constexpr struct {
+      uint8_t mode;
+      const char* name;
+    } screens[] = {
+        {FluiDezSettings::MINIMAL_SLEEP, "repouso-minimal"},
+        {FluiDezSettings::MINIMAL_STATS_SLEEP, "repouso-minimal-stats"},
+        {FluiDezSettings::DASHBOARD_SLEEP, "repouso-painel"},
+    };
+    const char* epub = std::getenv("FLUIDEZ_SIMULATOR_SMOKE_BOOK");
+    for (const auto& screen : screens) {
+      SETTINGS.sleepScreen = screen.mode;
+      SleepActivity(renderer, mappedInputManager, false, fluidezBookPaths.front()).onEnter();
+      captureFluiDezScreen(screen.name);
+      if (!epub) continue;
+      SleepActivity(renderer, mappedInputManager, false, epub).onEnter();
+      captureFluiDezScreen((std::string(screen.name) + "-epub").c_str());
+    }
+  }
+
   // Buttons can select every recent book Home counts, so each one has to be
   // drawn (a drawn book registers its touch target), clear of the dock.
   void verifyFluiDezBooksReachable(const char* name) {
+    // Button-only builds have no touch targets to look up.
+    if (!mappedInputManager.hasTouchHardware()) return;
     const int expected =
         std::min(static_cast<int>(fluidezBookPaths.size()), UITheme::getInstance().getMetrics().homeRecentBooksCount);
     const int dockTop = renderer.getScreenHeight() - 64;
@@ -1681,6 +1604,22 @@ class SimulatorSmokeTest {
                   id == FluiDezTheme::kNewsTouchId;
     }
     if (!foundNews) fail("%s: the News row is not on screen", name);
+
+    // Every dock item has to be selectable with the buttons too.
+    int dockItems = 0;
+    for (int y = dockTop - 40; y < renderer.getScreenHeight(); y += 4) {
+      for (int x = 0; x < renderer.getScreenWidth(); x += 4) {
+        int id = -1;
+        if (TouchRegistry::getInstance().hitTest(x, y, TouchRegistry::Item, id))
+          dockItems = std::max(dockItems, id + 1);
+      }
+    }
+    const auto* home = dynamic_cast<HomeActivity*>(activityManager.simulatorCurrentActivity());
+    if (!home) fail("%s: Home is not the current activity", name);
+    if (dockItems == 0 || home->simulatorSelectableCount() != expected + dockItems) {
+      fail("%s: buttons reach %d items, but Home shows %d books and %d dock items", name,
+           home->simulatorSelectableCount(), expected, dockItems);
+    }
   }
 
   // Themes that left the picker load as the closest FluiDez one.
@@ -1751,6 +1690,7 @@ class SimulatorSmokeTest {
       settleFrames = 4;
       return;
     }
+#if FLUIDEZ_APP_CAP_TOUCH
     if (std::string_view(phase) == "launch") {
       auto* browser = dynamic_cast<FileBrowserActivity*>(activityManager.simulatorCurrentActivity());
       if (!browser || browser->simulatorFolderPath() != "/books" || browser->simulatorSelectedIndex() == 0)
@@ -1772,6 +1712,7 @@ class SimulatorSmokeTest {
       scriptIndex = 0;
       return;
     }
+#endif
     if (std::string_view(phase) == "drawer") {
       if (scriptIndex + 1 == inputScript.size())
         setenv("FLUIDEZ_SIMULATOR_SMOKE_FILE_BROWSER_SYNC_PHASE", "network", 1);
@@ -1851,13 +1792,13 @@ class SimulatorSmokeTest {
             if (!Storage.writeFile(path, "Home theme fixture")) fail("Cannot create Home theme fixture");
             RECENT_BOOKS.addOrUpdateBook(path, path, {}, {}, RecentBook::CoverState::Missing);
           }
-          SETTINGS.uiTheme = FluiDezSettings::LYRA_CAROUSEL;
+          SETTINGS.uiTheme = FluiDezSettings::FLUIDEZ_SHELF;
           SETTINGS.uiScale = FluiDezSettings::UI_SCALE_SMALL;
           UITheme::getInstance().reload();
           homeThemeBookPath = "/books/theme-first.txt";
           activityManager.replaceActivity(std::make_unique<HomeActivity>(
               renderer, mappedInputManager, HomeMenuItem::NONE, HalDisplay::FAST_REFRESH, homeThemeBookPath));
-          queueStep("Initial carousel Home", SmokeStep::ThemeHome, 8);
+          queueStep("Initial Estante Home", SmokeStep::ThemeHome, 8);
           break;
         }
         if (std::getenv("FLUIDEZ_SIMULATOR_SMOKE_FRONTLIGHT_LAYOUT")) {
@@ -2496,21 +2437,16 @@ class SimulatorSmokeTest {
       case SmokeStep::StatusBarPicker: {
         RenderLock lock;
         captureStatusBarScreen("display-picker");
-        for (const uint8_t theme : {FluiDezSettings::CLASSIC, FluiDezSettings::MINIMAL, FluiDezSettings::LYRA,
-                                    FluiDezSettings::ROUNDEDRAFF, FluiDezSettings::DASHBOARD}) {
-          SETTINGS.uiTheme = theme;
-          UITheme::getInstance().reload();
-          const auto& metrics = UITheme::getInstance().getMetrics();
-          for (unsigned format = 0; format < FluiDezSettings::DATE_FORMAT_COUNT; ++format) {
-            SETTINGS.dateFormat = format;
-            renderer.clearScreen();
-            GUI.drawHeader(renderer, Rect{0, metrics.topPadding, renderer.getScreenWidth(), metrics.headerHeight},
-                           tr(STR_SETTINGS_TITLE));
-            const auto name = "header-" + std::to_string(theme) + "-date-" + std::to_string(format);
-            captureStatusBarScreen(name.c_str());
-          }
+        // The three themes share this header, so one of them covers it.
+        const auto& metrics = UITheme::getInstance().getMetrics();
+        for (unsigned format = 0; format < FluiDezSettings::DATE_FORMAT_COUNT; ++format) {
+          SETTINGS.dateFormat = format;
+          renderer.clearScreen();
+          GUI.drawHeader(renderer, Rect{0, metrics.topPadding, renderer.getScreenWidth(), metrics.headerHeight},
+                         tr(STR_SETTINGS_TITLE));
+          captureStatusBarScreen(("header-date-" + std::to_string(format)).c_str());
         }
-        LOG_INF("SMOKE", "Simulator smoke test passed: status bar editor, picker and themed date headers");
+        LOG_INF("SMOKE", "Simulator smoke test passed: status bar editor, picker and date headers");
         std::_Exit(0);
       }
 
@@ -2658,10 +2594,6 @@ class SimulatorSmokeTest {
         runReaderInputScript();
         break;
 
-      case SmokeStep::CarouselHome:
-        verifyCarouselCacheReturn();
-        break;
-
       case SmokeStep::FrontlightLayout: {
         // Both scales, all four orientations, and all eight themes, with and
         // without the additional reader progress row.
@@ -2760,17 +2692,14 @@ class SimulatorSmokeTest {
       }
 
       case SmokeStep::ThemeSettings: {
-        static constexpr uint8_t themes[] = {FluiDezSettings::LYRA_3_COVERS, FluiDezSettings::DASHBOARD,
-                                             FluiDezSettings::MINIMAL,       FluiDezSettings::COVER_GRID,
-                                             FluiDezSettings::LYRA,          FluiDezSettings::CLASSIC,
-                                             FluiDezSettings::ROUNDEDRAFF,   FluiDezSettings::LYRA_CAROUSEL,
-                                             FluiDezSettings::LYRA_CAROUSEL, FluiDezSettings::LYRA_CAROUSEL};
+        // The last passes keep the theme: larger UI scale, dark mode, then no change.
         // Change the global values while the real Settings child is open, then
         // return through its real drawer callback. Compare with a fresh Home.
         {
           RenderLock lock;
-          SETTINGS.uiTheme = themes[homeThemePass];
-          if (homeThemePass == 8) SETTINGS.uiScale = FluiDezSettings::UI_SCALE_LARGE;
+          SETTINGS.uiTheme = kHomeThemePasses[homeThemePass];
+          if (homeThemePass == 6) SETTINGS.uiScale = FluiDezSettings::UI_SCALE_LARGE;
+          if (homeThemePass == 7) SETTINGS.screenInverted = 1;
           UITheme::getInstance().reload();
         }
         inputScript = {press(MappedInputManager::Button::Back), release(MappedInputManager::Button::Back),
@@ -2800,7 +2729,7 @@ class SimulatorSmokeTest {
             fail("Home after drawer theme change differs from fresh Home (pass %u)", homeThemePass);
         }
         LOG_INF("SMOKE", "Home theme/scale return matches fresh render (pass %u)", homeThemePass);
-        if (++homeThemePass == 10) {
+        if (++homeThemePass == std::size(kHomeThemePasses)) {
           LOG_INF("SMOKE", "Simulator smoke test passed");
           std::_Exit(0);
         }
@@ -2831,22 +2760,13 @@ class SimulatorSmokeTest {
             {FluiDezSettings::FLUIDEZ_SHELF, "estante-titulo-longo", HomeMenuItem::NONE, 5, true},
         };
         constexpr unsigned passCount = sizeof(passes) / sizeof(passes[0]);
-        const char* outputDir = std::getenv("FLUIDEZ_SIMULATOR_SMOKE_FLUIDEZ_CAPTURES");
         {
           RenderLock lock;
-          const auto path = std::filesystem::path(outputDir) / (std::string(passes[fluidezCapturePass].name) + ".pgm");
-          FILE* image = std::fopen(path.c_str(), "wb");
-          if (!image) fail("Cannot create FluiDez capture");
-          const int width = renderer.getScreenWidth();
-          const int height = renderer.getScreenHeight();
-          std::fprintf(image, "P5\n%d %d\n255\n", width, height);
-          for (int y = 0; y < height; ++y) {
-            for (int x = 0; x < width; ++x) std::fputc(renderer.isPixelBlack(x, y) ? 0 : 255, image);
-          }
-          std::fclose(image);
+          captureFluiDezScreen(passes[fluidezCapturePass].name);
           verifyFluiDezBooksReachable(passes[fluidezCapturePass].name);
         }
         if (++fluidezCapturePass == passCount) {
+          captureFluiDezSleepScreens();
           LOG_INF("SMOKE", "Simulator smoke test passed: FluiDez captures");
           std::_Exit(0);
         }
@@ -2878,19 +2798,6 @@ class SimulatorSmokeTest {
         if (std::getenv("FLUIDEZ_SIMULATOR_SMOKE_APP_NOTES")) {
           RenderLock lock;
           captureStatusBarScreen("short-note-popup");
-        }
-        if (SETTINGS.uiTheme == FluiDezSettings::LYRA_CAROUSEL && carouselCachePass == 0 &&
-            std::getenv("FLUIDEZ_SIMULATOR_SMOKE_BOOK")) {
-          const RecentBook book = RECENT_BOOKS.getBooks().front();
-          for (const char* path : {"/books/carousel-second.txt", "/books/carousel-third.txt"}) {
-            if (!Storage.writeFile(path, "Carousel side cover fixture")) fail("Cannot create carousel fixture");
-            RECENT_BOOKS.addOrUpdateBook(path, path, {}, {}, RecentBook::CoverState::Missing);
-          }
-          RECENT_BOOKS.addOrUpdateBook(book.path, book.title, book.author, book.coverBmpPath, book.coverState);
-          SETTINGS.trackReadingStats = 1;
-          activityManager.goHome();
-          queueStep("Carousel return cache", SmokeStep::CarouselHome, 8);
-          break;
         }
         LOG_INF("SMOKE", "Simulator smoke test passed");
         std::_Exit(0);

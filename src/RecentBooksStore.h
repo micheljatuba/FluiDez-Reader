@@ -65,7 +65,6 @@ class RecentBooksStore : public PersistableStore<RecentBooksStore> {
   bool removeUnpinnedByPath(const std::string& path);
 
   bool isPinned(const std::string& path) const;
-  int getPinnedCount() const;
   // Pinning is limited to MAX_PINNED_BOOKS. Failed means the book was not found or not saved.
   [[nodiscard]] PinResult setPinned(const std::string& path, bool pinned);
 

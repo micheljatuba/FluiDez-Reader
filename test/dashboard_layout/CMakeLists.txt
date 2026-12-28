@@ -1,7 +1,6 @@
 add_executable(DashboardLayoutTest DashboardLayoutTest.cpp
   ${REPO_ROOT}/src/components/FluiDezBrand.cpp
   ${REPO_ROOT}/src/components/themes/dashboard/DashboardLayout.cpp
-  ${REPO_ROOT}/src/components/themes/lyra/LyraGridLayout.cpp
   ${REPO_ROOT}/lib/GfxRenderer/GfxRenderer.cpp
   ${REPO_ROOT}/lib/GfxRenderer/Bitmap.cpp
   ${REPO_ROOT}/lib/GfxRenderer/BitmapHelpers.cpp

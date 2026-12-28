@@ -1,9 +1,6 @@
 #pragma once
 #include <HalDisplay.h>
 
-#include <array>
-#include <functional>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -13,7 +10,6 @@
 #include "activities/Activity.h"
 #include "activities/reader/BookReadingStats.h"
 #include "activities/reader/GlobalReadingStats.h"
-#include "components/CoverGridHomeUi.h"
 #include "components/OptionPopup.h"
 #include "util/ButtonNavigator.h"
 
@@ -22,23 +18,14 @@ struct Rect;
 
 class HomeActivity final : public Activity {
  public:
-  // Keep one rendered carousel frame in RAM. Additional frames remain available
-  // through the SD snapshot cache and are paged in on demand.
-  static constexpr int kCarouselFrameCount = 1;
-  // Must cover the largest Home book set: Lyra Carousel (5) and Lyra Grid (6), asserted in .cpp.
-  static constexpr int kMaxCachedBooks = 6;
+  // Must cover the largest Home book set (Fluxo and Estante), asserted in .cpp.
+  static constexpr int kMaxHomeBooks = 6;
 
  private:
   ButtonNavigator buttonNavigator;
-  std::unique_ptr<CoverGridHomeUi> coverGridUi;
-  bool gridHasContinueReading = false;
   int selectorIndex = 0;
-  int lastCarouselBookIndex = 0;  // remembered position when leaving carousel row
-  int carouselCoverTouchDownIndex = -1;
-  bool carouselCoverTouchDownWasSelected = false;
-  // Touch menus use a momentary pressed state. Keep it separate from the
-  // keyboard selection so a returned Home screen cannot retain an icon tint.
-  int carouselMenuTouchDownIndex = -1;
+  // Book the menu items refer to: the one Home was entered from.
+  int menuBookIndex = 0;
   bool recentsLoading = false;
   bool recentsLoaded = false;
   // Silent restarts keep the panel's previous frame. The first Home paint may
@@ -51,16 +38,10 @@ class HomeActivity final : public Activity {
   bool hasNewsFeeds = false;
   // Newest News edition (FluiDez themes show its status on Home).
   std::string latestNewsEdition;
-  bool minimalMenuOpen = false;
-  bool minimalSuppressInitialFrontRelease = false;
-  bool homeBookSwapLongPressHandled = false;
   bool homeBookActionsLongPressHandled = false;
-  // Cover under the finger when the current touch started. The carousel re-centres on touch-down,
-  // so a later hit test at the same point would find the neighbouring book.
+  // Cover under the finger when the current touch started.
   int homeTouchDownCoverIndex = -1;
   bool quickActionsLongPowerHandled = false;
-  int minimalMenuIndex = 0;
-  int minimalHomeNavIndex = -1;
   bool coverRendered = false;      // Track if cover has been rendered once
   bool coverBufferStored = false;  // Track if cover buffer is stored
   // Cached cover pixels already include Dark Mode's image-polarity correction.
@@ -80,21 +61,11 @@ class HomeActivity final : public Activity {
   int coverRectW = 0;
   int coverRectH = 0;
   float currentBookProgressPercent = -1.0f;
-  std::string currentBookChapterTitle;
   BookReadingStats currentBookStats;
   GlobalReadingStats globalStats;
   GlobalReadingStats allDevicesGlobalStats;
   bool showAllDevicesStats = false;
 
-  // Per-book stats and progress cached at onEnter() to avoid SD reads during navigation.
-  std::array<BookReadingStats, kMaxCachedBooks> cachedBookStats{};
-  std::array<float, kMaxCachedBooks> cachedBookProgress{};
-  bool bookStatsCached = false;
-
-  uint8_t* carouselFrames[kCarouselFrameCount] = {};
-  bool carouselFramesReady = false;
-  bool carouselFramesInverted = false;
-  bool carouselWarmupPending = false;
   uint8_t themeBeforeFrontlightPanel = 0;
   uint8_t scaleBeforeFrontlightPanel = 0;
 
@@ -104,7 +75,6 @@ class HomeActivity final : public Activity {
 
   void onSelectBook(const std::string& path);
   void onFileBrowserOpen();
-  void onMinimalBrowseOpen();
   void onContinueReading();
   void onLibraryOpen();
   void onSettingsOpen();
@@ -121,28 +91,13 @@ class HomeActivity final : public Activity {
   void freeCoverBuffer();     // Free the stored cover buffer
   void invalidateCoverCache();
   void invalidatePolarityMismatchedCaches();
-  void preRenderCarouselFrames();
-  void freeCarouselFrames();
-  bool allocateCarouselFrameSlots(int targetFrameCount);
-  bool saveCarouselFrameToDisk(uint64_t cacheKeyHash, int bookCount, int bookIdx, int slotIdx);
-  bool loadCarouselFrameFromDisk(uint64_t cacheKeyHash, int bookCount, int bookIdx, int slotIdx);
-  int chooseCarouselEvictionSlot(int centerIdx, int bookCount,
-                                 std::optional<int> protectedBookIdx = std::nullopt) const;
-  void renderCarouselFrameToCurrentBuffer(int bookIdx);
-  void renderCarouselFrame(int bookIdx, int slotIdx);
   int getHighlightedBookIndex() const;
   int getVisibleRecentBookCount() const;
-  bool canSwapHomeBook() const;
-  void showNextRecentBookOnHome();
-  bool handleHomeBookActionsLongPress(int visibleBookCount, bool allowConfirmHold);
+  bool handleHomeBookActionsLongPress(int visibleBookCount);
   void showHomeBookActions(int bookIndex, bool openedWithConfirm);
-  void loadGridTileProgress();
-  void updateHighlightedBookContext(bool allowChapterTitleRead = true);
+  void loadHomeBookData();
+  void updateHighlightedBookContext();
   void loadRecentBooks(int maxBooks);
-  // Returns true when Home needs a repaint for new artwork or to clear progress.
-  bool loadCoverGridThumbnails();
-  void activateCoverGridSelection();
-  void loadAllBookStats();
   void loadRecentCovers(int coverHeight);
 
  public:
@@ -159,6 +114,9 @@ class HomeActivity final : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool isHomeActivity() const override { return true; }
+#ifdef SIMULATOR
+  int simulatorSelectableCount() const { return getMenuItemCount(); }
+#endif
   bool allowPowerAsConfirmInReaderMode() const override { return quickActionsPopup.isActive(); }
   bool blocksGlobalInput() const override { return quickActionsPopup.isActive(); }
   bool handleShortcutAction(FluiDezSettings::SHORT_PWRBTN action) override;

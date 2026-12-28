@@ -251,9 +251,6 @@ class MappedInputManager {
   Labels mapLabels(Label back, Label confirm, Label previous, Label next) const;
   // Returns the raw front button index that was pressed this frame (or -1 if none).
   int getPressedFrontButton() const;
-  // Returns the raw front button index that was released this frame (or -1 if none).
-  int getReleasedFrontButton() const;
-  bool isFrontButtonPressed(uint8_t buttonIndex) const;
 
 #ifdef SIMULATOR
   void simulatorInjectPress(Button button);

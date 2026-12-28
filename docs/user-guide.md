@@ -227,9 +227,9 @@ conforme o modelo do aparelho e a compilação.
   - "Capa + personalizado" - a imagem da capa do livro durante a leitura ativa, usando o comportamento "Personalizado" nos demais casos
   - "Sobreposição da página" - usa uma imagem para sobrepor a página atual. Funciona melhor com arquivos `.png` transparentes ou arquivos `.bmp` em preto e branco.
   - "Estatísticas de leitura" - estatísticas recentes de leitura na tela de repouso; usa **Minimal** enquanto o registro estiver desligado no aparelho ou no livro recente
-  - "Minimal" - uma tela de repouso minimalista
+  - "Minimal" - a capa do livro recente com o progresso logo abaixo
   - "Minimal Stats" - uma tela de repouso minimalista com estatísticas em aparelhos compatíveis; usa **Minimal** enquanto o registro estiver desligado no aparelho ou no livro recente
-  - "Painel" - uma tela de repouso no estilo painel, baseada no tema Painel
+  - "Painel" - a capa do livro com o progresso, o tempo de leitura e as médias em um painel
   - "Retomada rápida" - mantém o conteúdo atual visível durante o repouso
 
 - **Modo da capa da tela de repouso**: como exibir a capa do livro quando a tela de repouso "Capa" está selecionada:
@@ -607,7 +607,7 @@ A configuração **Tela de repouso** controla o que é exibido quando o aparelho
 | **Capa**                     | A capa do livro aberto no momento. Usa **Escuro** se nenhum livro estiver aberto.                                                                         |
 | **Capa + personalizado**     | A capa do livro aberto no momento, mostrada apenas durante a leitura ativa. Usa o comportamento **Personalizado** quando não estiver lendo.              |
 | **Sobreposição da página**   | Mantém a página atual do leitor visível e desenha um papel de parede de repouso sobre ela. Se não houver papel de parede, a página permanece visível durante a leitura. |
-| **Minimal**                  | Uma tela de repouso compacta baseada no layout inicial Minimal.                                                                                           |
+| **Minimal**                  | A capa do livro recente com o progresso da leitura logo abaixo.                                                                                           |
 | **Minimal Stats**            | Uma tela de repouso compacta com estatísticas recentes de leitura, em aparelhos compatíveis; usa **Minimal** enquanto o registro estiver desligado.      |
 | **Nenhum**                   | Uma tela em branco.                                                                                                                                       |
 

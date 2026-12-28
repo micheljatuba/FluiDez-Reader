@@ -31,7 +31,6 @@ The main data directory is `.crosspoint` on the SD card. It stores render caches
 ├── koreader.json           # KOReader sync credentials
 ├── bookmarks/              # Bookmark files, one per book
 ├── clippings/              # EPUB clipping/highlight files, one per book
-├── home_carousel_cache_<index>.bin # Lyra Carousel artwork cache for each book position
 ├── sleep_frame.bin         # Temporary sleep overlay framebuffer, when used
 ├── epub_12471232/          # Each EPUB is cached to epub_<hash>
 │   ├── progress.bin        # Reading position (chapter, page, etc.)
@@ -134,5 +133,5 @@ settings, search, and refresh. Confirm activates the selected control; holding C
 a book opens its actions. On touch devices, tap the header icons or sort controls
 directly and hold a book row for its actions. The sort method opens a modal list.
 
-The Lyra Carousel snapshot cache advances to version 7 so cached home menus
-regenerate with the Library label and landmark icon. No manual EPUB cache reset is required.
+`home_carousel_cache*.bin` files on older cards belonged to the removed Lyra
+Carousel theme. The firmware no longer reads them, so they can be deleted.

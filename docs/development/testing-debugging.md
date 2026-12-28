@@ -110,6 +110,11 @@ python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --t
 python scripts/run_simulator_smoke_test.py --env x4-pro-simulator --no-build --timeout 120 --fluidez-captures /tmp/home
 ```
 
+Two checks run only on demand. `--home-themes` switches between the three themes,
+the UI scale and Dark Mode from the frontlight panel and compares each Home with
+a fresh one. For devices without touch, build `simulator-X3` and repeat the
+`--fluidez-captures` run with `--env simulator-X3`.
+
 `PLATFORMIO_BUILD_FLAGS` adds GCC's equivalent of the configured Clang narrowing
 flag and the OpenSSL link libraries; it does not replace the device flags in
 `platformio.ini`. Keep these overrides local to simulator builds, not firmware

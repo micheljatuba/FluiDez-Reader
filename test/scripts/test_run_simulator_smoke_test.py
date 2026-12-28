@@ -24,7 +24,7 @@ class SimulatorSmokeRunnerTest(unittest.TestCase):
         self.program.touch()
         self.args = argparse.Namespace(
             book=str(self.book), env="x4-pro-simulator", build=False,
-            page_turns=2, theme="classic", headless=True, timeout=120,
+            page_turns=2, theme="fluidez-fluxo", headless=True, timeout=120,
             font_dir=None, font_family=None, frontlight_sync=False,
             frontlight_layout=False, frontlight_captures=None, home_themes=False,
             fluidez_captures=None, fluidez_demo=None, file_browser_sync_return=False, unicode_spaces=False,
@@ -48,7 +48,7 @@ class SimulatorSmokeRunnerTest(unittest.TestCase):
             self.assertEqual(kwargs["env"]["FLUIDEZ_SIMULATOR_SMOKE_TEST"], "1")
             self.assertEqual(kwargs["env"]["FLUIDEZ_SIMULATOR_SMOKE_BOOK"], "/books/fixture.epub")
             self.assertEqual(kwargs["env"]["FLUIDEZ_SIMULATOR_SMOKE_PAGE_TURNS"], "2")
-            self.assertEqual(kwargs["env"]["FLUIDEZ_SIMULATOR_SMOKE_THEME"], "0")
+            self.assertEqual(kwargs["env"]["FLUIDEZ_SIMULATOR_SMOKE_THEME"], "9")
             self.assertEqual(kwargs["timeout"], 120)
             self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
             return subprocess.CompletedProcess(command, 0, "Simulator smoke test passed\n")

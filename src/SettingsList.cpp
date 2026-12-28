@@ -40,8 +40,6 @@ const std::vector<SettingInfo>& getBaseSettingsList() {
             StrId::STR_CAT_DISPLAY)
             .withEnumRawValues({FluiDezSettings::UI_THEME::FLUIDEZ_SHELF, FluiDezSettings::UI_THEME::FLUIDEZ_CARDS,
                                 FluiDezSettings::UI_THEME::FLUIDEZ_FLUXO}));
-    add(SettingInfo::Toggle(StrId::STR_SWAP_LIBRARY_FILE_BROWSER, &FluiDezSettings::swapLibraryFileBrowser,
-                            "swapLibraryFileBrowser", StrId::STR_CAT_DISPLAY));
     add(SettingInfo::Enum(StrId::STR_UI_SCALE, &FluiDezSettings::uiScale, {StrId::STR_SMALL, StrId::STR_LARGE},
                           "uiScale", StrId::STR_CAT_DISPLAY)
             .withEnumRawValues({FluiDezSettings::UI_SCALE_SMALL, FluiDezSettings::UI_SCALE_LARGE}));

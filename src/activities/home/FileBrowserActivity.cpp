@@ -37,7 +37,6 @@
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
 #include "components/icons/listIcons.h"
-#include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
 #include "util/BookMoveUtils.h"
 

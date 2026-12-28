@@ -5,7 +5,6 @@
 #include <components/icons/book24.h>
 #include <components/icons/streak.h>
 #include <components/themes/dashboard/DashboardLayout.h>
-#include <components/themes/lyra/LyraGridLayout.h>
 #include <fontIds.h>
 #include <gtest/gtest.h>
 #include <images/FluiDezLogo.h>
@@ -306,84 +305,6 @@ void writeMeasurements() {
   out << "X3 stats width," << x3.statsRect.width << '\n';
 }
 
-int lyraMenuTop(const GfxRenderer& renderer) {
-  const int lh = renderer.getLineHeight(SMALL_FONT_ID);
-  const int rowY = renderer.getScreenHeight() - 40 - 60 - 3 - lh - 4 + 31;
-  return rowY - 3 - lh;
-}
-
-std::vector<std::string> lyraTitles() {
-  return {"O Alienista",
-          "Memórias Póstumas de Brás Cubas",
-          "Dom Casmurro",
-          "A Hora da Estrela",
-          "Grande Sertão: Veredas em uma edição com título muito longo",
-          "Capitães da Areia"};
-}
-
-void drawIconStripOutlines(const GfxRenderer& renderer, const int menuTop) {
-  constexpr int slots = 7;
-  const int rowY = menuTop + 3 + renderer.getLineHeight(SMALL_FONT_ID);
-  const int slotW = renderer.getScreenWidth() / slots;
-  for (int i = 0; i < slots; ++i) {
-    renderer.drawRect(i * slotW + 2, menuTop, std::max(1, slotW - 4), rowY + 60 - menuTop);
-  }
-}
-
-void renderLyraGridPreview(const char* name, RendererFixture& fixture, const LyraGridLayout::Grid& grid,
-                           const Rect& rect, const int menuTop) {
-  const char* dir = std::getenv("DASHBOARD_PREVIEW_DIR");
-  if (dir == nullptr || dir[0] == '\0') {
-    return;
-  }
-  constexpr float progress[] = {57.0f, 12.0f, -1.0f, 100.0f, 0.0f, 80.0f};
-  const auto titles = lyraTitles();
-  std::filesystem::create_directories(dir);
-  fixture.renderer.clearScreen();
-  fixture.renderer.drawRect(rect.x, rect.y, rect.width, menuTop - rect.y);
-  for (int i = 0; i < LyraGridLayout::kTileCount; ++i) {
-    const Rect tile = LyraGridLayout::tileRect(grid, i);
-    const Rect cover = LyraGridLayout::coverRect(grid, tile);
-    if (i == 0) {
-      LyraGridLayout::drawSelection(fixture.renderer, cover);
-    }
-    fixture.renderer.fillRectDither(cover.x, cover.y, cover.width, cover.height, Color::LightGray);
-    fixture.renderer.drawRect(cover.x, cover.y, cover.width, cover.height);
-    if (i == 1 || i == 3) {
-      LyraGridLayout::drawPinBadge(fixture.renderer, cover);
-    }
-    LyraGridLayout::drawProgressBar(fixture.renderer, cover, progress[i]);
-    LyraGridLayout::drawTitle(fixture.renderer, tile, cover, titles[static_cast<size_t>(i)]);
-  }
-  drawIconStripOutlines(fixture.renderer, menuTop);
-  writePgm(std::filesystem::path(dir) / (std::string(name) + ".pgm"), fixture.renderer);
-}
-
-void assertLyraGrid(const GfxRenderer& renderer, const LyraGridLayout::Grid& grid, const Rect& rect,
-                    const int menuTop) {
-  const auto titles = lyraTitles();
-  std::vector<Rect> tiles;
-  for (int i = 0; i < LyraGridLayout::kTileCount; ++i) {
-    const Rect tile = LyraGridLayout::tileRect(grid, i);
-    const Rect cover = LyraGridLayout::coverRect(grid, tile);
-    tiles.push_back(tile);
-    EXPECT_GE(tile.x, 0);
-    EXPECT_GE(tile.y, rect.y);
-    EXPECT_LE(tile.x + tile.width, renderer.getScreenWidth());
-    EXPECT_LE(tile.y + tile.height, menuTop);
-    expectInside(cover, renderer.getScreenWidth(), renderer.getScreenHeight());
-    const auto lines = renderer.wrappedText(UI_10_FONT_ID, titles[static_cast<size_t>(i)].c_str(), tile.width, 2);
-    for (const auto& line : lines) {
-      EXPECT_LE(renderer.getTextWidth(UI_10_FONT_ID, line.c_str()), tile.width) << line;
-    }
-  }
-  for (size_t i = 0; i < tiles.size(); ++i) {
-    for (size_t j = i + 1; j < tiles.size(); ++j) {
-      EXPECT_FALSE(intersects(tiles[i], tiles[j])) << i << " vs " << j;
-    }
-  }
-}
-
 TEST(DashboardLayoutTest, FitsSupportedScreensAndKeepsX4ProCover) {
   struct Case {
     int w;
@@ -438,42 +359,6 @@ TEST(DashboardLayoutTest, FitsSupportedScreensAndKeepsX4ProCover) {
     }
   }
   writeMeasurements();
-  convertPreviewsToPng();
-}
-
-TEST(LyraGridLayoutTest, FitsAndRendersHomeGridPreview) {
-  struct Case {
-    int w;
-    int h;
-    const char* name;
-  };
-  for (const auto c : {Case{480, 800, "lyra-grid-x4pro"}, Case{528, 792, "lyra-grid-x3"}}) {
-    RendererFixture fixture(c.w, c.h);
-    const Rect rect{0, 28, fixture.renderer.getScreenWidth(), 650};
-    const int menuTop = lyraMenuTop(fixture.renderer);
-    const auto grid = LyraGridLayout::compute(fixture.renderer, rect, menuTop);
-    assertLyraGrid(fixture.renderer, grid, rect, menuTop);
-    if (c.w == 480 && c.h == 800) {
-      EXPECT_EQ(grid.coverW, 136);
-      EXPECT_EQ(grid.coverH, 204);
-    }
-    renderLyraGridPreview(c.name, fixture, grid, rect, menuTop);
-
-    const char* dir = std::getenv("DASHBOARD_PREVIEW_DIR");
-    if (dir != nullptr && dir[0] != '\0') {
-      std::ofstream out(std::filesystem::path(dir) / (std::string(c.name) + "-metrics.txt"));
-      const Rect lastRow = LyraGridLayout::tileRect(grid, 3);
-      out << "startX," << grid.startX << '\n';
-      out << "startY," << grid.startY << '\n';
-      out << "tileW," << grid.tileW << '\n';
-      out << "coverW," << grid.coverW << '\n';
-      out << "coverH," << grid.coverH << '\n';
-      out << "rowH," << grid.rowH << '\n';
-      out << "rowGap," << grid.rowGap << '\n';
-      out << "lastRowBottom," << lastRow.y + lastRow.height << '\n';
-      out << "menuTop," << menuTop << '\n';
-    }
-  }
   convertPreviewsToPng();
 }
 

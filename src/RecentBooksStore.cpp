@@ -155,11 +155,6 @@ bool RecentBooksStore::isPinned(const std::string& path) const {
   return it != recentBooks.end() && it->pinSequence != 0;
 }
 
-int RecentBooksStore::getPinnedCount() const {
-  ensureLoaded();
-  return static_cast<int>(RecentBooksOrder::pinnedCount(recentBooks));
-}
-
 RecentBooksStore::PinResult RecentBooksStore::setPinned(const std::string& path, const bool pinned) {
   ensureLoaded();
 

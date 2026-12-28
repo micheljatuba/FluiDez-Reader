@@ -360,6 +360,7 @@ class FluiDezSettings : public PersistableStore<FluiDezSettings> {
   };
 
   // UI Theme. Raw values are persisted in settings; keep existing values stable.
+  // Values 0-8 are removed themes, kept so older settings still migrate.
   enum UI_THEME {
     CLASSIC = 0,
     LYRA = 1,
@@ -621,9 +622,6 @@ class FluiDezSettings : public PersistableStore<FluiDezSettings> {
   uint8_t longPressButtonBehavior = OFF;
   // UI Theme
   uint8_t uiTheme = FLUIDEZ_SHELF;
-  uint8_t swapLibraryFileBrowser = 0;
-  bool supportsLibraryFileBrowserSwap() const { return uiTheme == MINIMAL || uiTheme == DASHBOARD; }
-  bool isFluiDezTheme() const { return uiTheme >= FLUIDEZ_FLUXO && uiTheme <= FLUIDEZ_SHELF; }
   // Only the FluiDez themes are offered. Maps any stored theme to the closest
   // one: multi-cover Homes to Cartões, the text-only Classic to Fluxo and the
   // rest (one cover) to Estante.
@@ -644,7 +642,6 @@ class FluiDezSettings : public PersistableStore<FluiDezSettings> {
         return FLUIDEZ_SHELF;
     }
   }
-  bool isLibraryFileBrowserSwapped() const { return supportsLibraryFileBrowserSwap() && swapLibraryFileBrowser; }
   // Recently Opened layout in Library; keep the original raw values for older settings.
   uint8_t recentBooksView = RECENT_BOOKS_LIST;
   // UI scale (list fonts + row heights); touch boards default one step larger

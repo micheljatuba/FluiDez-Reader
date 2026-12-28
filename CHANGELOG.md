@@ -6,6 +6,18 @@ FluiDez Reader is a maintained fork of [CrossInk](https://github.com/uxjulia/cro
 
 ## [Unreleased]
 
+### Changed
+
+- `simulator-X3` compiles again (the browser-sync smoke step used touch helpers without a guard), so the button-only Home can be smoke-tested. The FluiDez capture run also checks that the buttons reach every Home item, and `--home-themes` covers the three FluiDez themes, UI scale and Dark Mode.
+
+### Fixed
+
+- Home: with News sources configured, the item count left out News, so the buttons stopped one item early and could not select Settings.
+
+### Removed
+
+- The code of the themes that left the picker in v1.6-fluidez26 (Classic, Lyra Extended, Lyra Carousel, Lyra Grade, RoundedRaff, Cover Grid and the Homes of Lyra, Minimal and Dashboard), their strings, and the Library/File Browser swap setting that only those Homes used. Stored theme values still migrate, and the Minimal, Minimal Stats and Dashboard sleep screens stay. `home_carousel_cache*.bin` files left on the SD card are no longer read and can be deleted.
+
 ## [v1.6-fluidez27] - 2026-12-28
 
 ### Changed

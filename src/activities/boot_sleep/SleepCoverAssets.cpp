@@ -15,10 +15,10 @@
 
 namespace {
 
-constexpr int kMinimalSleepCoverHeight = MinimalMetrics::homeCoverImageHeight;
-constexpr int kMinimalSleepCoverWidth = MinimalMetrics::homeCoverImageWidth;
-constexpr int kDashboardSleepCoverHeight = DashboardMetrics::homeCoverImageHeight;
-constexpr int kDashboardSleepCoverWidth = DashboardMetrics::homeCoverImageWidth;
+constexpr int kMinimalSleepCoverHeight = MinimalMetrics::coverImageHeight;
+constexpr int kMinimalSleepCoverWidth = MinimalMetrics::coverImageWidth;
+constexpr int kDashboardSleepCoverHeight = DashboardMetrics::coverImageHeight;
+constexpr int kDashboardSleepCoverWidth = DashboardMetrics::coverImageWidth;
 
 bool shouldPrepareFullCover() {
   return SETTINGS.sleepScreen == FluiDezSettings::SLEEP_SCREEN_MODE::COVER ||

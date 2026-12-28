@@ -14,7 +14,7 @@ Simulator smoke test:
 - Run `./scripts/run_simulator_smoke_test.py` from the repo root.
 - The script builds `env:simulator`, creates a temporary `fs_`, copies a test EPUB into it, opens common screens, renders them, drives reader page/menu input, and fails on crashes or missing success output.
 - Use `--book path/to/book.epub` to choose a specific EPUB and `--page-turns 10` to change how far the reader flow navigates.
-- Use `--theme lyra-carousel` to run the flow with a specific UI theme. Supported names include `classic`, `lyra`, `lyra-extended`, `roundedraff`, `lyra-carousel`, `dashboard`, `lyra-grid`, `fluidez-fluxo`, `fluidez-cards`, and `fluidez-shelf`.
+- Use `--theme fluidez-cards` to run the flow with a specific UI theme: `fluidez-shelf`, `fluidez-cards` or `fluidez-fluxo`.
 - Use `--fluidez-captures <dir>` to save each FluiDez Home layout as a PGM instead of running the flow (X4 Pro). Add `--fluidez-demo <dir>` with `cover-N-WxH.bmp` files (N = 1-6; 124x186 and 131x196) to capture them in Portuguese with covers, progress and reading stats, as in the README.
 - Use `--no-build` to reuse the existing simulator binary or `--window` to show the SDL window instead of running headless.
 
@@ -54,12 +54,11 @@ High-risk storage/update coverage:
 
 Home layout coverage:
 - `dashboard_layout` renders the production `DashboardLayout.cpp` (Dashboard
-  Home/sleep stats, title, footer), `LyraGridLayout.cpp` (Lyra Grid tiles) and
-  `FluiDezBrand.cpp` (boot and sleep logo lockup)
-  with the real built-in Inter fonts into a memory-only framebuffer. It asserts
+  sleep screen: stats, title, footer) and `FluiDezBrand.cpp` (boot and sleep
+  logo lockup) with the real built-in Inter fonts into a memory-only framebuffer. It asserts
   that nothing leaves the screen or overlaps the cover, that normal English and
   Brazilian Portuguese labels are not truncated, that the X4 Pro keeps its
-  296x444 Dashboard cover and 136x204 grid covers, and that the logo lockup is
+  296x444 Dashboard cover, and that the logo lockup is
   upright, centred and above the version line. Set `DASHBOARD_PREVIEW_DIR`
   to a folder to also write PGM previews of each case, converted to PNG with
   `python3` (`python` on Windows, or the interpreter in

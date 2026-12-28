@@ -438,9 +438,7 @@ void FluiDezFluxoTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
                                             const std::vector<RecentBook>& recentBooks, const int selectorIndex,
                                             bool& coverRendered, bool& /*coverBufferStored*/, bool& /*bufferRestored*/,
                                             const std::function<bool()>& /*storeCoverBuffer*/,
-                                            const BookReadingStats* /*stats*/, float /*progressPercent*/,
-                                            const GlobalReadingStats* globalStats,
-                                            const char* /*currentChapterTitle*/) const {
+                                            const GlobalReadingStats* globalStats) const {
   // Pure text: nothing to snapshot, so Home never allocates the cover buffer.
   coverRendered = false;
   if (recentBooks.empty()) {
@@ -577,9 +575,7 @@ void FluiDezCardsTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
                                             const std::vector<RecentBook>& recentBooks, const int selectorIndex,
                                             bool& coverRendered, bool& coverBufferStored, bool& /*bufferRestored*/,
                                             const std::function<bool()>& storeCoverBuffer,
-                                            const BookReadingStats* /*stats*/, float /*progressPercent*/,
-                                            const GlobalReadingStats* globalStats,
-                                            const char* /*currentChapterTitle*/) const {
+                                            const GlobalReadingStats* globalStats) const {
   if (recentBooks.empty()) {
     drawEmptyRecents(renderer, rect);
     return;
@@ -740,9 +736,7 @@ void FluiDezShelfTheme::drawRecentBookCover(GfxRenderer& renderer, const Rect re
                                             const std::vector<RecentBook>& recentBooks, const int selectorIndex,
                                             bool& coverRendered, bool& coverBufferStored, bool& /*bufferRestored*/,
                                             const std::function<bool()>& storeCoverBuffer,
-                                            const BookReadingStats* /*stats*/, float /*progressPercent*/,
-                                            const GlobalReadingStats* globalStats,
-                                            const char* /*currentChapterTitle*/) const {
+                                            const GlobalReadingStats* globalStats) const {
   if (recentBooks.empty()) {
     drawEmptyRecents(renderer, rect);
     return;

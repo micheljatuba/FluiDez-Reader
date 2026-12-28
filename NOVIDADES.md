@@ -4,6 +4,9 @@ O que muda para quem usa o FluiDez Reader em cada versão, da mais recente para 
 
 ## [Próxima versão]
 
+- **Correção para aparelhos com botões:** com fontes de Notícias cadastradas, os botões não chegavam ao último item do Início, **Configurações**. Agora chegam a todos.
+- **Limpeza:** o código dos temas antigos, que já não apareciam no menu, saiu do firmware, que ficou menor. A opção de trocar **Biblioteca** e **Explorar arquivos** no Início, que só servia a esses temas, saiu junto. Os temas **Estante**, **Cartões** e **Fluxo** e as telas de repouso continuam iguais.
+
 ## [v1.6-fluidez27] - 2026-12-28
 
 - **Correção no Fluxo:** com um título longo no livro atual, a lista **A seguir** escondia livros que os botões ainda selecionavam, e **Confirmar** podia abrir um livro que não estava na tela. Agora todos aparecem; se faltar espaço, o título longo termina em reticências.

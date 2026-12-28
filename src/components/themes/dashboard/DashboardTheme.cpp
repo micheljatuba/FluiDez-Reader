@@ -23,7 +23,6 @@
 #include "activities/reader/BookStatsTracking.h"
 #include "activities/reader/GlobalReadingStats.h"
 #include "activities/reader/ReadingStatsUtils.h"
-#include "components/TouchRegistry.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 #include "components/icons/afternoon.h"
@@ -424,49 +423,15 @@ DashboardLayout::Content dashboardContent(const RecentBook& book, const BookRead
 }
 }  // namespace
 
-void DashboardTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
-                                         int selectorIndex, bool& coverRendered, bool& coverBufferStored,
-                                         bool& bufferRestored, const std::function<bool()>& storeCoverBuffer,
-                                         const BookReadingStats* stats, const float progressPercent,
-                                         const GlobalReadingStats* globalStats, const char* currentChapterTitle) const {
-  (void)selectorIndex;
-  (void)bufferRestored;
-
-  DashboardLayout::Content content;
-  if (!recentBooks.empty()) {
-    content = dashboardContent(recentBooks[0], stats, globalStats, progressPercent, currentChapterTitle);
-  }
-  const int hintReserve = gpio.hasTouch() ? 0 : DashboardMetrics::values.buttonHintsHeight;
-  const DashboardLayout::Result layout =
-      DashboardLayout::compute(renderer, rect, content, gpio.deviceIsX3(), hintReserve);
-  const Rect coverRect = layout.coverRect;
-  if (recentBooks.empty()) {
-    renderer.drawRoundedRect(coverRect.x, coverRect.y, coverRect.width, coverRect.height, 1, kCoverCornerRadius, true);
-    coverRendered = false;
-    coverBufferStored = false;
-    return;
-  }
-
-  if (!coverRendered) {
-    drawBookCover(renderer, coverRect, recentBooks[0], Color::White);
-    coverBufferStored = storeCoverBuffer();
-    coverRendered = coverBufferStored;
-  }
-  TouchRegistry::getInstance().add(coverRect, 0, TouchRegistry::Cover);
-
-  DashboardLayout::draw(renderer, layout);
-}
-
 void DashboardTheme::drawSleepScreen(const GfxRenderer& renderer, const RecentBook& book, const BookReadingStats* stats,
                                      const GlobalReadingStats* globalStats, const float progressPercent,
                                      const char* currentChapterTitle, const bool inverted) const {
   renderer.clearScreen(inverted ? 0xFF : 0x00);
 
-  const Rect contentRect{0, DashboardMetrics::values.homeTopPadding, renderer.getScreenWidth(),
-                         DashboardMetrics::values.homeCoverTileHeight};
+  const Rect contentRect{0, DashboardMetrics::topPadding, renderer.getScreenWidth(), DashboardMetrics::contentHeight};
   const DashboardLayout::Content content =
       dashboardContent(book, stats, globalStats, progressPercent, currentChapterTitle);
-  const int hintReserve = gpio.hasTouch() ? 0 : DashboardMetrics::values.buttonHintsHeight;
+  const int hintReserve = gpio.hasTouch() ? 0 : DashboardMetrics::buttonHintsHeight;
   const DashboardLayout::Result layout =
       DashboardLayout::compute(renderer, contentRect, content, gpio.deviceIsX3(), hintReserve);
   const Rect coverRect = layout.coverRect;

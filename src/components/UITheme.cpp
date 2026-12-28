@@ -6,7 +6,6 @@
 #include <HalGPIO.h>
 #include <HalStorage.h>
 #include <Logging.h>
-#include <Memory.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -15,17 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "MappedInputManager.h"
-#include "RecentBooksStore.h"
-#include "components/themes/BaseTheme.h"
-#include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/fluidez/FluiDezTheme.h"
-#include "components/themes/lyra/Lyra3CoversTheme.h"
-#include "components/themes/lyra/LyraCarouselTheme.h"
-#include "components/themes/lyra/LyraGridTheme.h"
-#include "components/themes/lyra/LyraTheme.h"
-#include "components/themes/minimal/MinimalTheme.h"
-#include "components/themes/roundedraff/RoundedRaffTheme.h"
 
 namespace {
 constexpr char kWidthPlaceholder[] = "[WIDTH]";
@@ -59,7 +48,7 @@ std::string addBmpSuffix(const std::string& path, const char* suffix) {
 
 UITheme UITheme::instance;
 
-UITheme::UITheme() : currentMetrics(&LyraMetrics::values), currentTheme(std::make_unique<LyraTheme>()) {
+UITheme::UITheme() : currentMetrics(&FluiDezMetrics::shelf), currentTheme(std::make_unique<FluiDezShelfTheme>()) {
   // Static construction must not log or depend on cross-TU serial initialization;
   // main.cpp reloads the saved theme after setup.
 }
@@ -69,69 +58,9 @@ void UITheme::reload() {
   setTheme(themeType);
 }
 
-bool UITheme::supportsCoverGrid() {
-#if defined(SIMULATOR)
-  return
-#if defined(SIMULATOR_DEVICE_STICKY) || defined(SIMULATOR_DEVICE_X4_PRO) || defined(SIMULATOR_DEVICE_X4_CLASSIC)
-      true;
-#else
-      false;
-#endif
-#else
-  return psramHeapAvailable();
-#endif
-}
-
-bool UITheme::hasCoverGridHome() {
-  return SETTINGS.uiTheme == FluiDezSettings::UI_THEME::COVER_GRID && supportsCoverGrid();
-}
-
 void UITheme::setTheme(FluiDezSettings::UI_THEME type) {
-  if (type == FluiDezSettings::UI_THEME::COVER_GRID && !supportsCoverGrid()) {
-    type = FluiDezSettings::UI_THEME::LYRA;
-  }
-  switch (type) {
-    case FluiDezSettings::UI_THEME::CLASSIC:
-      LOG_DBG("UI", "Using Classic theme");
-      currentTheme = std::make_unique<BaseTheme>();
-      currentMetrics = &BaseMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::COVER_GRID:
-    case FluiDezSettings::UI_THEME::LYRA:
-      LOG_DBG("UI", "Using Lyra theme");
-      currentTheme = std::make_unique<LyraTheme>();
-      currentMetrics = &LyraMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::ROUNDEDRAFF:
-      LOG_DBG("UI", "Using RoundedRaff theme");
-      currentTheme = std::make_unique<RoundedRaffTheme>();
-      currentMetrics = &RoundedRaffMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::LYRA_3_COVERS:
-      LOG_DBG("UI", "Using Lyra 3 Covers theme");
-      currentTheme = std::make_unique<Lyra3CoversTheme>();
-      currentMetrics = &Lyra3CoversMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::LYRA_CAROUSEL:
-      LOG_DBG("UI", "Using Lyra Carousel theme");
-      currentTheme = std::make_unique<LyraCarouselTheme>();
-      currentMetrics = &LyraCarouselMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::LYRA_GRID:
-      LOG_DBG("UI", "Using Lyra Grid theme");
-      currentTheme = std::make_unique<LyraGridTheme>();
-      currentMetrics = &LyraGridMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::MINIMAL:
-      LOG_DBG("UI", "Using Minimal theme");
-      currentTheme = std::make_unique<MinimalTheme>();
-      currentMetrics = &MinimalMetrics::values;
-      break;
-    case FluiDezSettings::UI_THEME::DASHBOARD:
-      LOG_DBG("UI", "Using Dashboard theme");
-      currentTheme = std::make_unique<DashboardTheme>();
-      currentMetrics = &DashboardMetrics::values;
-      break;
+  // Settings loading already maps the removed themes; anything else gets Estante.
+  switch (FluiDezSettings::fluiDezThemeFor(static_cast<uint8_t>(type))) {
     case FluiDezSettings::UI_THEME::FLUIDEZ_FLUXO:
       LOG_DBG("UI", "Using FluiDez Fluxo theme");
       currentTheme = std::make_unique<FluiDezFluxoTheme>();
@@ -142,15 +71,10 @@ void UITheme::setTheme(FluiDezSettings::UI_THEME type) {
       currentTheme = std::make_unique<FluiDezCardsTheme>();
       currentMetrics = &FluiDezMetrics::cards;
       break;
-    case FluiDezSettings::UI_THEME::FLUIDEZ_SHELF:
+    default:
       LOG_DBG("UI", "Using FluiDez Shelf theme");
       currentTheme = std::make_unique<FluiDezShelfTheme>();
       currentMetrics = &FluiDezMetrics::shelf;
-      break;
-    default:
-      LOG_ERR("UI", "Unknown theme %d, falling back to Classic", static_cast<int>(type));
-      currentTheme = std::make_unique<BaseTheme>();
-      currentMetrics = &BaseMetrics::values;
       break;
   }
   metricsValid = false;
